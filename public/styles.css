@@ -79,6 +79,54 @@
 @keyframes panic-shake { 25% { transform:translateX(-6px) } 50% { transform:translateX(6px) } 75% { transform:translateX(-3px) } }
 @media (prefers-reduced-motion:reduce){.game-card,.sequence-pad,.toast{transition:none!important}.result-card,.echo-cell.erupted,.panic-stage.failed{animation:none}}
 
+/* Direct-launch Telegram Mini App interaction demo. */
+.widget-demo { position:relative; display:grid; gap:.8rem; padding-bottom:1rem; }
+.widget-demo-hero { position:relative; overflow:hidden; min-height:15rem; padding:1.25rem; border:1px solid rgba(46,230,200,.42); border-radius:26px; background:radial-gradient(circle at 88% 20%,rgba(255,201,77,.26),transparent 27%),radial-gradient(circle at 84% 76%,rgba(157,123,255,.24),transparent 38%),linear-gradient(145deg,#164f68,#092334 68%); box-shadow:0 18px 38px #0005; }
+.widget-demo-hero .live-pill { margin-bottom:2.2rem; }
+.widget-demo-hero h2 { max-width:16rem; margin:.35rem 0 .55rem; font-size:2.25rem; line-height:.92; letter-spacing:-.035em; }
+.widget-demo-hero>p:last-child { position:relative; z-index:1; max-width:18rem; margin:0; color:#c5dde2; font-size:.9rem; line-height:1.4; }
+.widget-demo-mark { position:absolute; right:-.35rem; bottom:-1rem; font-size:7.4rem; transform:rotate(-11deg); filter:drop-shadow(0 14px 18px #0007); }
+.widget-panel { padding:1rem; border:1px solid var(--line); border-radius:20px; background:linear-gradient(145deg,rgba(11,50,71,.96),rgba(6,27,40,.96)); box-shadow:0 12px 26px #0003; }
+.widget-panel-heading { display:flex; align-items:center; justify-content:space-between; gap:.75rem; margin-bottom:.8rem; }
+.widget-panel-heading h3 { margin:.16rem 0 0; font-size:1.05rem; }
+.widget-panel-heading output { flex:none; padding:.35rem .6rem; border-radius:99px; background:rgba(46,230,200,.13); color:var(--sea); font-size:.72rem; font-weight:700; }
+.widget-status-dot { color:var(--sea); font-size:.63rem; font-weight:700; letter-spacing:.14em; }
+.widget-segments { display:grid; grid-template-columns:repeat(3,1fr); gap:.35rem; padding:.28rem; border-radius:14px; background:#041a28; }
+.widget-segments button { min-height:2.7rem; border:0; border-radius:11px; padding:.5rem .2rem; background:transparent; color:var(--muted); box-shadow:none; font-size:.76rem; }
+.widget-segments button[aria-pressed="true"] { background:linear-gradient(145deg,var(--sea),#70c7ff); color:var(--ink); box-shadow:0 6px 16px rgba(46,230,200,.22); }
+.widget-slider { display:block; margin-top:1rem; }
+.widget-slider>span { display:flex; justify-content:space-between; margin-bottom:.5rem; color:#c9dde2; font-size:.8rem; }
+.widget-slider output { color:var(--gold); font-weight:700; }
+.widget-slider input { width:100%; height:.4rem; border-radius:99px; accent-color:var(--gold); }
+.widget-toggle { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:3.8rem; border:0; border-top:1px solid rgba(143,185,201,.16); border-radius:0; padding:.65rem 0; text-align:left; background:transparent; color:var(--text); box-shadow:none; }
+.widget-toggle:first-of-type { border-top:0; }
+.widget-toggle span { display:grid; gap:.12rem; }
+.widget-toggle small,.widget-checklist small { color:var(--muted); font-size:.7rem; font-weight:400; }
+.widget-toggle i { position:relative; width:2.75rem; height:1.55rem; flex:none; border-radius:99px; background:#36505b; transition:background .18s; }
+.widget-toggle i::after { content:""; position:absolute; top:.2rem; left:.2rem; width:1.15rem; height:1.15rem; border-radius:50%; background:white; box-shadow:0 2px 5px #0005; transition:transform .18s; }
+.widget-toggle.active i { background:var(--sea); }
+.widget-toggle.active i::after { transform:translateX(1.2rem); }
+.widget-progress { height:.45rem; overflow:hidden; margin:-.2rem 0 .75rem; border-radius:99px; background:#041a28; }
+.widget-progress i { display:block; width:0; height:100%; border-radius:inherit; background:linear-gradient(90deg,var(--coral),var(--gold),var(--sea)); transition:width .22s ease; }
+.widget-checklist { display:grid; gap:.45rem; }
+.widget-checklist button { display:flex; align-items:center; gap:.7rem; width:100%; min-height:3.6rem; padding:.65rem; border:1px solid #244c5e; border-radius:14px; background:#08293a; color:var(--text); text-align:left; box-shadow:none; }
+.widget-checklist b { display:grid; place-items:center; width:1.7rem; height:1.7rem; flex:none; border:1px solid #486b78; border-radius:50%; color:transparent; }
+.widget-checklist span { display:grid; gap:.1rem; }
+.widget-checklist button.complete { border-color:rgba(46,230,200,.55); background:rgba(46,230,200,.09); }
+.widget-checklist button.complete b { border-color:var(--sea); background:var(--sea); color:var(--ink); }
+.widget-launch { position:relative; overflow:hidden; min-height:5.1rem; border:1px solid rgba(255,201,77,.68); border-radius:19px; background:radial-gradient(circle at 14% 25%,#ff9b79,transparent 35%),linear-gradient(135deg,#ff5a4e,#ffc94d); color:#271306; box-shadow:0 12px 28px rgba(255,90,78,.25); }
+.widget-launch span,.widget-launch small { position:relative; z-index:1; display:block; }
+.widget-launch span { font-size:1.03rem; letter-spacing:.06em; }
+.widget-launch small { margin-top:.16rem; color:#5b2c12; }
+.widget-launch.launched { animation:widget-launch .42s ease-out; }
+.widget-footnote { margin:.1rem .7rem 0; color:var(--muted); text-align:center; font-size:.72rem; line-height:1.4; }
+.widget-bubble { position:absolute; left:var(--x); bottom:4rem; width:.7rem; height:.7rem; z-index:3; pointer-events:none; border:2px solid var(--sea); border-radius:50%; animation:widget-bubble 1.2s var(--delay) ease-out forwards; }
+.widget-demo.high-contrast .widget-panel { border-color:var(--gold); background:#061520; }
+.widget-demo.high-contrast .widget-demo-hero { border-color:var(--gold); filter:saturate(1.18) contrast(1.12); }
+@keyframes widget-launch { 40% { transform:scale(.97) rotate(-.4deg); filter:brightness(1.25); } }
+@keyframes widget-bubble { to { opacity:0; transform:translateY(-20rem) scale(1.8); } }
+@media (prefers-reduced-motion:reduce){.widget-progress i,.widget-toggle i,.widget-toggle i::after{transition:none}.widget-launch.launched,.widget-bubble{animation:none}}
+
 * {
   box-sizing: border-box;
 }

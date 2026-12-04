@@ -20,7 +20,9 @@ const tg = window.Telegram?.WebApp;
 tg?.ready?.();
 tg?.expand?.();
 const params = new URLSearchParams(location.search);
-const roomId = (params.get('room') || tg?.initDataUnsafe?.start_param || 'dev-divers-gaming').replace(/[^a-z0-9-]/gi, '-');
+const startParam = tg?.initDataUnsafe?.start_param || '';
+const roomId = (params.get('room') || (startParam === 'widget-demo' ? 'widget-demo-lab' : startParam) || 'dev-divers-gaming').replace(/[^a-z0-9-]/gi, '-');
+const initialExperience = params.get('game') || (startParam === 'widget-demo' ? 'widget-demo' : '');
 const $ = (selector, root = document) => root.querySelector(selector);
 const menu = $('#menuView');
 const view = $('#gameView');
@@ -116,7 +118,7 @@ function open(id, { write = 'replace' } = {}) {
   menu.classList.toggle('hidden', !!id);
   view.classList.toggle('hidden', !id);
   back.classList.toggle('hidden', !id);
-  title.textContent = id ? games.find((g) => g.id === id)?.name || 'Clawcade' : 'Clawcade';
+  title.textContent = id === 'widget-demo' ? 'Mini App Lab' : id ? games.find((g) => g.id === id)?.name || 'Clawcade' : 'Clawcade';
   const url = id ? `${location.pathname}?room=${encodeURIComponent(roomId)}&game=${id}` : `${location.pathname}?room=${encodeURIComponent(roomId)}`;
   if (write === 'push') history.pushState({ clawcadeGame: id }, '', url);
   if (write === 'replace') history.replaceState({ clawcadeGame: id }, '', url);
@@ -138,6 +140,7 @@ function open(id, { write = 'replace' } = {}) {
   if (id === 'ghost-fleet') cleanup = mountGhostFleet({ mount, shell, roomId, note, track, vibrate, beep });
   if (id === 'liars-lagoon') cleanup = mountLiarsLagoon({ mount, shell, roomId, note, track, vibrate, beep });
   if (id === 'claw-four') cleanup = clawFour();
+  if (id === 'widget-demo') cleanup = widgetDemo();
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 function goMenu() { open('', { write: 'replace' }); }
@@ -165,6 +168,114 @@ function finish(message, score, id, { lower = false, scoreLabel = formatScore(id
   vibrate('heavy'); beep(isBest ? 750 : 250, .18);
   $('#result').innerHTML = `<div class="result-card" tabindex="-1"><span>${isBest ? '🏆 NEW PERSONAL BEST' : 'ROUND OVER'}</span><h3>${message}</h3><p>${scoreLabel}${bestText ? ` · Best ${bestText}` : ''}${detail ? `<br>${detail}` : ''}</p><button class="primary-action" id="again">Play again ↻</button></div>`;
   $('.result-card')?.focus({ preventScroll: true });
+}
+
+function widgetDemo() {
+  const state = { mode: 'Focus', power: 64, haptics: true, contrast: false, completed: new Set(), launches: 0 };
+  const tasks = [
+    ['tap', 'Tap-driven controls', 'Buttons update the interface immediately.'],
+    ['live', 'Live state', 'Progress, labels, and status change without a new message.'],
+    ['native', 'Telegram hooks', 'Haptics, theme-safe layout, Back, and Main Button.'],
+  ];
+  mount.innerHTML = `
+    <section class="widget-demo" aria-labelledby="widgetDemoTitle">
+      <div class="widget-demo-hero">
+        <span class="live-pill"><i></i> Real Mini App · not a screenshot</span>
+        <div class="widget-demo-mark" aria-hidden="true">🦞</div>
+        <p class="eyebrow">The widget workaround</p>
+        <h2 id="widgetDemoTitle">Touch the controls.</h2>
+        <p>This is the same HTML/JS interaction Telegram widgets promised, opened as a native sheet instead of living inside the message.</p>
+      </div>
+
+      <section class="widget-panel" aria-labelledby="modeLabel">
+        <div class="widget-panel-heading"><div><p class="eyebrow">Live controls</p><h3 id="modeLabel">Choose Sean's operating mode</h3></div><output id="modeOutput">Focus</output></div>
+        <div class="widget-segments" role="group" aria-label="Operating mode">
+          ${['Focus', 'Play', 'Chaos'].map((mode) => `<button type="button" data-mode="${mode}" aria-pressed="${mode === 'Focus'}">${mode === 'Focus' ? '🎯' : mode === 'Play' ? '🎮' : '🌀'} ${mode}</button>`).join('')}
+        </div>
+        <label class="widget-slider" for="powerSlider"><span><strong>Lobster power</strong><output id="powerOutput">64%</output></span><input id="powerSlider" type="range" min="0" max="100" value="64"></label>
+      </section>
+
+      <section class="widget-panel" aria-labelledby="switchLabel">
+        <div class="widget-panel-heading"><div><p class="eyebrow">Native feel</p><h3 id="switchLabel">Telegram integrations</h3></div><span class="widget-status-dot">LIVE</span></div>
+        <button type="button" class="widget-toggle active" id="hapticToggle" aria-pressed="true"><span><strong>Haptic feedback</strong><small>Tap responses on supported phones</small></span><i aria-hidden="true"></i></button>
+        <button type="button" class="widget-toggle" id="contrastToggle" aria-pressed="false"><span><strong>High contrast</strong><small>Change the whole card instantly</small></span><i aria-hidden="true"></i></button>
+      </section>
+
+      <section class="widget-panel" aria-labelledby="proofLabel">
+        <div class="widget-panel-heading"><div><p class="eyebrow">Proof board</p><h3 id="proofLabel">Complete the demo</h3></div><output id="proofCount">0 / 3</output></div>
+        <div class="widget-progress" aria-hidden="true"><i id="proofBar"></i></div>
+        <div class="widget-checklist">
+          ${tasks.map(([id, label, detail]) => `<button type="button" data-proof="${id}" aria-pressed="false"><b aria-hidden="true">✓</b><span><strong>${label}</strong><small>${detail}</small></span></button>`).join('')}
+        </div>
+      </section>
+
+      <button type="button" class="widget-launch" id="lobsterLaunch"><span>LAUNCH THE LOBSTER</span><small id="launchStatus">Ready when you are</small></button>
+      <p class="widget-footnote">The missing piece is only inline placement. The interaction itself is real.</p>
+    </section>`;
+
+  const pulse = (kind = 'light') => { if (state.haptics) vibrate(kind); };
+  const sync = () => {
+    $('#modeOutput').textContent = state.mode;
+    $('#powerOutput').textContent = `${state.power}%`;
+    mount.querySelectorAll('[data-mode]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.mode === state.mode)));
+    $('#hapticToggle').classList.toggle('active', state.haptics);
+    $('#hapticToggle').setAttribute('aria-pressed', String(state.haptics));
+    $('#contrastToggle').classList.toggle('active', state.contrast);
+    $('#contrastToggle').setAttribute('aria-pressed', String(state.contrast));
+    mount.querySelector('.widget-demo').classList.toggle('high-contrast', state.contrast);
+    mount.querySelectorAll('[data-proof]').forEach((button) => {
+      const complete = state.completed.has(button.dataset.proof);
+      button.classList.toggle('complete', complete);
+      button.setAttribute('aria-pressed', String(complete));
+    });
+    $('#proofCount').textContent = `${state.completed.size} / ${tasks.length}`;
+    $('#proofBar').style.width = `${state.completed.size / tasks.length * 100}%`;
+    const complete = state.completed.size === tasks.length;
+    tg?.MainButton?.setText?.(complete ? 'DEMO COMPLETE  ✓' : `${state.completed.size} / ${tasks.length} COMPLETE`);
+    if (complete) tg?.MainButton?.show?.(); else tg?.MainButton?.hide?.();
+  };
+  const celebrate = () => {
+    state.launches += 1;
+    pulse('heavy');
+    beep(520 + Math.min(state.launches, 4) * 70, .16);
+    $('#launchStatus').textContent = state.launches === 1 ? 'Lobster deployed. Obviously.' : `${state.launches} lobsters deployed. This seems responsible.`;
+    $('#lobsterLaunch').classList.remove('launched');
+    requestAnimationFrame(() => $('#lobsterLaunch').classList.add('launched'));
+    for (let i = 0; i < 14; i += 1) {
+      const bubble = document.createElement('i');
+      bubble.className = 'widget-bubble';
+      bubble.style.setProperty('--x', `${8 + Math.random() * 84}%`);
+      bubble.style.setProperty('--delay', `${Math.random() * 180}ms`);
+      mount.querySelector('.widget-demo').append(bubble);
+      setTimeout(() => bubble.remove(), 1400);
+    }
+    note('Interactive Mini App confirmed 🦞');
+  };
+
+  mount.querySelectorAll('[data-mode]').forEach((button) => button.onclick = () => {
+    state.mode = button.dataset.mode;
+    state.completed.add('tap');
+    pulse();
+    sync();
+  });
+  $('#powerSlider').oninput = (event) => {
+    state.power = Number(event.target.value);
+    state.completed.add('live');
+    sync();
+  };
+  $('#hapticToggle').onclick = () => { state.haptics = !state.haptics; state.completed.add('native'); pulse('medium'); sync(); };
+  $('#contrastToggle').onclick = () => { state.contrast = !state.contrast; state.completed.add('live'); pulse(); sync(); };
+  mount.querySelectorAll('[data-proof]').forEach((button) => button.onclick = () => {
+    state.completed.has(button.dataset.proof) ? state.completed.delete(button.dataset.proof) : state.completed.add(button.dataset.proof);
+    pulse();
+    sync();
+  });
+  $('#lobsterLaunch').onclick = celebrate;
+  const mainButtonHandler = () => { celebrate(); tg?.MainButton?.setText?.('PROOF ACHIEVED  🦞'); };
+  tg?.MainButton?.onClick?.(mainButtonHandler);
+  track('widget_demo_open');
+  sync();
+  return () => { tg?.MainButton?.offClick?.(mainButtonHandler); tg?.MainButton?.hide?.(); };
 }
 function legacySequence() {
   const symbols = ['🪸', '🐙', '🐡', '🦀'];
@@ -813,4 +924,4 @@ function clawFour(){
   $('#shareRoom').onclick=async()=>{const url=`${location.origin}${location.pathname}?room=${encodeURIComponent(roomId)}&game=claw-four`;if(navigator.share){try{await navigator.share({title:'Claw Four',url});}catch{}}else{await navigator.clipboard.writeText(url);note('Room link copied');}};
   refresh();let poll;const schedule=()=>{if(!alive)return;poll=setTimeout(async()=>{await refresh();schedule();},room?.status==='active'?1000:2500);};schedule();return()=>{alive=false;clearTimeout(poll);};
 }
-syncSound();renderMenu();open(games.some(g=>g.id===params.get('game'))?params.get('game'):'');
+syncSound();renderMenu();open(initialExperience === 'widget-demo' || games.some(g=>g.id===initialExperience) ? initialExperience : '');

@@ -55,6 +55,10 @@ Open `http://127.0.0.1:8787/?room=my-room`. Add `&game=claw-four` (or any game I
 
 Use a normal URL button pointing to your BotFather Mini App direct link (`https://t.me/<bot>/<shortname>?startapp=<room>`). Telegram rejects true Web App buttons in group chats. A browser URL makes a useful fallback.
 
+The direct-launch interaction lab uses `startapp=widget-demo`. It demonstrates
+live segmented controls, a slider, toggles, progress state, Telegram haptics and
+Main Button integration without adding a second BotFather app.
+
 ## Architecture
 
 - `public/`: accessible single-page arcade, CSS, and vanilla JavaScript games.
