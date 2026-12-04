@@ -83,7 +83,7 @@ test('start requires two players and state requires a private token', async () =
   const started = await post('start', 'start', { playerToken: solo.body.player.token });
   assert.equal(started.status, 200);
   assert.equal(started.body.room.phase, 'planning');
-  assert.equal(started.body.room.fleet.seed, 'start:match:1');
+  assert.equal(started.body.room.fleet.seed, 'start:chart:1');
   assert.deepEqual(started.body.room.players.map((player) => player.role), ['red', 'gold']);
 
   const duplicate = await post('start', 'start', { playerToken: second.body.player.token });
@@ -163,7 +163,7 @@ test('second lock resolves once, duplicate locks reject, and rematch needs both 
   assert.equal(goldReady.status, 200);
   assert.equal(goldReady.body.room.phase, 'planning');
   assert.equal(goldReady.body.room.match, 2);
-  assert.equal(goldReady.body.room.fleet.seed, 'rematch:match:2');
-  assert.deepEqual(goldReady.body.room.players.map((player) => player.role), ['red', 'gold']);
+  assert.equal(goldReady.body.room.fleet.seed, 'rematch:chart:1');
+  assert.deepEqual(goldReady.body.room.players.map((player) => player.role), ['gold', 'red']);
   assert.equal(goldReady.body.room.players.find((player) => player.id === red.id).name, 'Ada');
 });

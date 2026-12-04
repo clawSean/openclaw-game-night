@@ -93,9 +93,27 @@ assert.equal(await ghostOne.evaluate(`document.querySelector('#ghostProgram').cl
 assert.equal(await ghostOne.evaluate(`document.documentElement.scrollWidth`), 390);
 assert.equal(await ghostTwo.evaluate(`document.documentElement.scrollWidth`), 390);
 
-for (const page of [signalOne, signalTwo, ghostOne, ghostTwo]) {
+const liarOne = await createPage(`${appOrigin}/?room=${room}-liar&game=liars-lagoon`);
+const liarTwo = await createPage(`${appOrigin}/?room=${room}-liar&game=liars-lagoon`);
+await join(liarOne, '#lagoonName', '#lagoonJoinButton', 'Bluffer One');
+await join(liarTwo, '#lagoonName', '#lagoonJoinButton', 'Bluffer Two');
+await liarOne.waitFor(`Boolean(document.querySelector('#lagoonStart'))`, 'Liar’s Lagoon table');
+await liarOne.evaluate(`document.querySelector('#lagoonStart').click()`);
+await liarOne.waitFor(`document.querySelector('.lagoon-stage').dataset.phase==='bidding'`, 'Liar’s Lagoon bidding');
+await liarTwo.waitFor(`document.querySelector('.lagoon-stage').dataset.phase==='bidding'`, 'Liar’s Lagoon rival bidding');
+await liarOne.evaluate(`document.querySelector('#lagoonBid').click()`);
+await liarTwo.waitFor(`!document.querySelector('#lagoonCall').disabled`, 'Liar’s Lagoon challenge turn');
+await liarTwo.evaluate(`document.querySelector('#lagoonCall').click()`);
+await liarOne.waitFor(`Boolean(document.querySelector('.lagoon-verdict'))`, 'Liar’s Lagoon cup reveal');
+await liarTwo.waitFor(`Boolean(document.querySelector('.lagoon-verdict'))`, 'Liar’s Lagoon rival reveal');
+assert.match(await liarOne.evaluate(`document.querySelector('.lagoon-verdict').textContent`), /Actual wild count/);
+assert.equal(await liarOne.evaluate(`document.querySelector('.lagoon-reveal-hands').children.length`), 2);
+assert.equal(await liarOne.evaluate(`document.documentElement.scrollWidth`), 390);
+assert.equal(await liarTwo.evaluate(`document.documentElement.scrollWidth`), 390);
+
+for (const page of [signalOne, signalTwo, ghostOne, ghostTwo, liarOne, liarTwo]) {
   assert.deepEqual(page.errors, []);
   page.socket.close();
 }
 
-console.log('flagship browser lab passed: Signal Storm two-role co-op and Ghost Fleet simultaneous duel across four mobile browser tabs');
+console.log('flagship browser lab passed: Signal Storm, Ghost Fleet, and Liar’s Lagoon across six mobile browser tabs');

@@ -9,6 +9,7 @@ import {
   submitQueue,
   validateQueue,
 } from '../public/games/ghost-fleet-core.js';
+import { classifyGhostPlan } from '../public/games/ghost-fleet.js';
 
 function queueBoth(game, red, gold) {
   return submitQueue(submitQueue(game, 'red', red), 'gold', gold);
@@ -38,6 +39,13 @@ test('queues require exactly three known commands and normalize case', () => {
   assert.equal(validateQueue(['SAIL', 'DANCE', 'ANCHOR']).valid, false);
   assert.equal(validateQueue('SAIL').valid, false);
   assert.deepEqual(COMMANDS, ['PORT', 'STARBOARD', 'SAIL', 'BROADSIDE', 'SONAR', 'ANCHOR']);
+});
+
+test('private three-order programs receive a memorable plan name', () => {
+  assert.equal(classifyGhostPlan(['SONAR', 'SAIL', 'BROADSIDE']), 'FOG AMBUSH');
+  assert.equal(classifyGhostPlan(['SAIL', 'SAIL', 'ANCHOR']), 'RELIC HEIST');
+  assert.equal(classifyGhostPlan(['ANCHOR', 'ANCHOR', 'PORT']), 'IRON PATIENCE');
+  assert.equal(classifyGhostPlan(['PORT']), '');
 });
 
 test('public view redacts secret queues while completed sonar locks are attributable', () => {

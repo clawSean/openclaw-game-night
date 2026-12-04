@@ -174,3 +174,20 @@ confusion or politeness; a later voluntary return is stronger evidence.
   and reconnect behavior are part of game quality.
 - Borrow abstract gameplay lineages, never protected names, assets, text,
   characters, board presentation, audiovisual cadence, or level content.
+
+## 2026-12-03 maximum-fun wave
+
+- **Liar's Lagoon** adds the missing two-player bluffing relationship: private
+  shell-dice, escalating public claims, an accusation, a paced reveal, and dice
+  attrition. It reuses the proven private-view/resume/phase seams without adding
+  a framework, database, socket layer, or content service.
+- **Squid Sketch: One-Stroke** remains the best second concept, but is gated on
+  an actual 3–6-player session. Its value is player-authored comedy; automated
+  browser tabs can prove secrecy and phase integrity, not laughter.
+- Existing-cabinet changes target agency and replay: Shell Shift begins causal;
+  Ghost Fleet offers same-chart revenge; Director's Cut has authored reels plus
+  an Encore; Signal Storm makes the combination's consequence visible.
+
+Admission/reversal: Liar's Lagoon must produce understandable bids and at least
+one voluntary rematch in uncoached pair play. If bids feel like random button
+presses after two sessions, stop polishing and test Salvage Auction instead.

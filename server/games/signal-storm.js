@@ -192,6 +192,7 @@ function resolveStage(room, timedOut = false) {
       : `Navigator chose ${navChoice || "nothing"}; Engineer chose ${engineerChoice || "nothing"}. Needed ${crisis.route} + ${crisis.system}.`;
   room.outcome = {
     won,
+    crisisId: crisis.id,
     message: why,
     route: crisis.route,
     system: crisis.system,

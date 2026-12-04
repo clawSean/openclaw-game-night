@@ -10,6 +10,18 @@ const commandLabels = {
   ANCHOR: ['⚓', 'Hold position'],
 };
 
+export function classifyGhostPlan(queue = []) {
+  if (queue.length !== 3) return '';
+  const count = (command) => queue.filter((item) => item === command).length;
+  if (count('BROADSIDE') >= 2) return 'CANNON SERMON';
+  if (queue[0] === 'SONAR' && queue.includes('BROADSIDE')) return 'FOG AMBUSH';
+  if (count('SAIL') >= 2) return 'RELIC HEIST';
+  if (count('ANCHOR') >= 2) return 'IRON PATIENCE';
+  if (count('PORT') + count('STARBOARD') >= 2) return 'PANIC TURN';
+  if (queue[2] === 'BROADSIDE') return 'GRAVEYARD CHARGE';
+  return 'WIDOW’S GAMBIT';
+}
+
 export function mountGhostFleet(ctx) {
   const { mount, shell, roomId, note, track, vibrate, beep } = ctx;
   shell('☠', 'SIMULTANEOUS STRATEGY / 2 PLAYERS', 'Secretly write three orders. Both fleets execute together. Predict the rival, steal three relics, or sink them first.', `<div class="room-strip">ROOM <strong id="ghostRoom"></strong><button id="ghostShare" class="text-button">Share ↗</button></div><div class="ghost-header"><div id="ghostPortrait" class="ghost-portrait"></div><div><p id="ghostRole">JOIN THE FLEET</p><strong id="ghostMatch">Haunted chart sealed</strong></div></div><div class="scorebar"><span>ROUND <strong id="ghostRound">—</strong></span><span>HULL <strong id="ghostHull">—</strong></span><span>RELICS <strong id="ghostRelics">—</strong></span><span>RIVAL <strong id="ghostRival">—</strong></span></div><div class="ghost-chart-wrap"><canvas id="ghostChart" width="700" height="700" aria-label="Ghost Fleet haunted chart"></canvas><div id="ghostImpact" class="ghost-impact" aria-hidden="true"></div></div><div class="ghost-legend"><span>▲ reef</span><span>● relic</span><span>▶ ship bow</span><span>✹ broadside fires sideways</span></div><p id="ghostBoardSummary" class="sr-only" aria-live="polite"></p><div class="ghost-program" id="ghostProgram"><p>YOUR THREE ORDERS</p><div class="ghost-slots" id="ghostSlots"></div><div class="ghost-cards" id="ghostCards"></div><button class="primary-action" id="ghostLock" disabled>Lock program</button></div><p class="game-status" id="ghostStatus">Loading the haunted chart…</p><ol class="ghost-log" id="ghostLog" aria-label="Last simultaneous resolution"></ol><div id="ghostResult"></div><div id="ghostJoin"><label for="ghostName">Captain name</label><div class="join-row"><input id="ghostName" maxlength="24" placeholder="Admiral Brine"><button id="ghostJoinButton" class="primary-action">Join</button></div></div>`);
@@ -128,7 +140,8 @@ export function mountGhostFleet(ctx) {
     $('#ghostCards').innerHTML = COMMANDS.map((command) => `<button data-command="${command}" ${mine?.queue || queue.length >= 3 || revealing ? 'disabled' : ''}><span>${commandLabels[command][0]}</span><strong>${command}</strong><small>${commandLabels[command][1]}</small></button>`).join('');
     $('#ghostCards').querySelectorAll('[data-command]').forEach((button) => { button.onclick = () => { if (queue.length < 3 && !mine?.queue) { queue.push(button.dataset.command); renderProgram(); vibrate('light'); beep(330 + queue.length * 70, .05); } }; });
     $('#ghostLock').disabled = queue.length !== 3 || Boolean(mine?.queue) || room?.phase !== 'planning' || revealing;
-    $('#ghostLock').textContent = revealing ? 'Orders executing…' : mine?.queue ? 'Program locked · waiting' : 'Lock program';
+    const plan = classifyGhostPlan(queue);
+    $('#ghostLock').textContent = revealing ? 'Orders executing…' : mine?.queue ? `${plan} locked · waiting` : plan ? `Lock ${plan}` : 'Lock program';
   }
 
   function logText(event) {
@@ -232,7 +245,7 @@ export function mountGhostFleet(ctx) {
     if (!room || !alive) return;
     $('#ghostJoin').classList.toggle('hidden', Boolean(player));
     $('#ghostRole').textContent = room.you ? `YOU COMMAND THE ${room.you.role.toUpperCase()} FLEET` : 'JOIN THE FLEET';
-    $('#ghostMatch').textContent = room.phase === 'lobby' ? `${room.players.length} / 2 captains` : `Match ${room.match} · simultaneous orders`;
+    $('#ghostMatch').textContent = room.phase === 'lobby' ? `${room.players.length} / 2 captains` : `Match ${room.match} · ${room.match % 2 === 0 ? 'REVENGE LEG · same chart, sides swapped' : 'simultaneous orders'}`;
     $('#ghostPortrait').innerHTML = admiralBrine(room.phase === 'finished' ? room.fleet.winner === room.you?.role ? 'victory' : 'panic' : 'idle');
     $('#ghostPortrait').dataset.fleet = room.you?.role || 'none';
     $('#ghostRound').textContent = room.fleet?.round || '—';

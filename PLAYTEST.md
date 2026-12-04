@@ -130,3 +130,12 @@ For every cabinet:
 
 Do not average away a material accessibility or fairness failure. Record the
 specific failure and the smallest falsifiable repair.
+
+### Liar's Lagoon
+
+- Could both captains explain that ones are wild and a claim covers both hands?
+- Did the active player deliberately raise, bluff, or call rather than tap a
+  random legal button?
+- Could the loser name why the call was early/late or the bluff went too far?
+- Did the cup reveal produce banter, accusation, or a voluntary rematch?
+- Did private hands remain private until the challenge on real Telegram phones?

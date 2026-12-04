@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { winningCells } from "../public/game-core.js";
 import { handleSignalStorm } from "./games/signal-storm.js";
 import { handleGhostFleet } from "./games/ghost-fleet.js";
+import { handleLiarsLagoon } from "./games/liars-lagoon.js";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const rootDir = join(__dirname, "..");
@@ -237,6 +238,15 @@ createServer(async (req, res) => {
     }
     if (parts[0] === "api" && parts[1] === "games" && parts[2] === "ghost-fleet" && parts[3] === "rooms") {
       return await handleGhostFleet({
+        req,
+        roomId: parts[4],
+        action: parts[5] || "state",
+        readJson,
+        json: (status, body) => json(res, status, body),
+      });
+    }
+    if (parts[0] === "api" && parts[1] === "games" && parts[2] === "liars-lagoon" && parts[3] === "rooms") {
+      return await handleLiarsLagoon({
         req,
         roomId: parts[4],
         action: parts[5] || "state",

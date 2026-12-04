@@ -2,6 +2,8 @@ import {
   echoWakeStep,
   expectedSequence,
   generateDeducibleBoard,
+  generateClusterFreeReef,
+  immediateReefClear,
   neighbors,
   reefClusters,
   reflectPearl,
@@ -12,6 +14,7 @@ import {
 import { mountSignalStorm } from './games/signal-storm.js';
 import { mountPanic } from './games/panic-directors-cut.js';
 import { mountGhostFleet } from './games/ghost-fleet.js';
+import { mountLiarsLagoon } from './games/liars-lagoon.js';
 
 const tg = window.Telegram?.WebApp;
 tg?.ready?.();
@@ -53,8 +56,9 @@ const games = [
   { id: 'signal-storm', icon: '⚓', name: 'Signal Storm', tag: '2-PLAYER CO-OP', desc: 'Different screens. Shared submarine. Talk or implode.', color: 'sea' },
   { id: 'panic-directors-cut', icon: '🎭', name: 'Panic: Director’s Cut', tag: 'AUTHORED MICROGAME SHOW', desc: 'Twenty scenes, four lives, three acts, one furious leviathan.', color: 'coral' },
   { id: 'ghost-fleet', icon: '☠️', name: 'Ghost Fleet', tag: 'SECRET PROGRAM DUEL', desc: 'Write three moments. Reveal together. Sink your rival in the fog.', color: 'blue' },
+  { id: 'liars-lagoon', icon: '🎲', name: 'Liar’s Lagoon', tag: 'BLUFFING DUEL', desc: 'Raise the shell-dice claim—or call your rival a liar.', color: 'gold' },
 ];
-const metricVersion = { 'abyss-sweep': 2, 'shell-shuffle': 2, 'abyss-expedition': 1, 'kraken-current': 1, 'tide-tell': 1, 'echo-wake': 1, 'pearl-ricochet': 1, 'shell-shift': 1, 'clawcade-panic': 1, 'panic-directors-cut': 1 };
+const metricVersion = { 'abyss-sweep': 2, 'shell-shuffle': 2, 'abyss-expedition': 1, 'kraken-current': 1, 'tide-tell': 1, 'echo-wake': 1, 'pearl-ricochet': 1, 'shell-shift': 2, 'clawcade-panic': 1, 'panic-directors-cut': 1 };
 const key = (id) => `clawcade:best:${id}${metricVersion[id] ? `:v${metricVersion[id]}` : ''}`;
 const best = (id) => Number(localStorage.getItem(key(id)) || 0);
 function formatScore(id, value) {
@@ -132,6 +136,7 @@ function open(id, { write = 'replace' } = {}) {
   if (id === 'signal-storm') cleanup = mountSignalStorm({ mount, shell, roomId, note, track, vibrate, beep, goMenu });
   if (id === 'panic-directors-cut') cleanup = mountPanic({ mount, record, track, note, vibrate, beep, menu: goMenu });
   if (id === 'ghost-fleet') cleanup = mountGhostFleet({ mount, shell, roomId, note, track, vibrate, beep });
+  if (id === 'liars-lagoon') cleanup = mountLiarsLagoon({ mount, shell, roomId, note, track, vibrate, beep });
   if (id === 'claw-four') cleanup = clawFour();
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
@@ -691,24 +696,27 @@ function pearlRicochet() {
 }
 
 function shellShift() {
-  const size = 5, icons = ['🐚', '🪸', '⭐', '🦀'];
+  const size = 5, icons = ['🐚', '🪸', '⭐', '🦀'], target = 18;
   const random = seededRandom(`${new Date().toISOString().slice(0, 10)}:${roomId}:shell-shift`);
-  shell('🐚', 'DISCRETE BOARD TACTICS / LAB', 'Select a row or column, then shift the whole current. Groups of three or more clear; the visible forecast refills the reef.', `<div class="scorebar"><span>SHELLS <strong id="shiftScore">0</strong></span><span>MOVES <strong id="shiftMoves">12</strong></span><span>CHAIN <strong id="shiftChain">—</strong></span></div><div class="forecast-card">NEXT CURRENT <strong id="forecast"></strong></div><div class="shift-grid" id="shiftGrid" role="grid" aria-label="Shell Shift reef"></div><div class="shift-controls"><button class="secondary-action" id="rowMode" aria-pressed="true">Shift row</button><button class="secondary-action" id="columnMode" aria-pressed="false">Shift column</button><button aria-label="Shift selected line backward" id="shiftBack">← / ↑</button><button aria-label="Shift selected line forward" id="shiftForward">→ / ↓</button></div><p class="game-status" id="status">Choose a line, then move the current.</p><div id="result"><button class="primary-action" id="start">Wake the reef →</button></div>`);
+  shell('🐚', 'DISCRETE BOARD TACTICS / LAB', `Clear ${target} shells in eight currents. Select a row or column; the two direction buttons preview only the immediate clear, while refill chains stay a surprise.`, `<div class="scorebar"><span>CONTRACT <strong id="shiftScore">0 / ${target}</strong></span><span>MOVES <strong id="shiftMoves">8</strong></span><span>CHAIN <strong id="shiftChain">—</strong></span></div><div class="forecast-card">NEXT CURRENT <strong id="forecast"></strong></div><div class="shift-grid" id="shiftGrid" role="grid" aria-label="Shell Shift reef"></div><div class="shift-controls"><button class="secondary-action" id="rowMode" aria-pressed="true">Shift row</button><button class="secondary-action" id="columnMode" aria-pressed="false">Shift column</button><button aria-label="Shift selected line backward" id="shiftBack">← / ↑</button><button aria-label="Shift selected line forward" id="shiftForward">→ / ↓</button></div><p class="game-status" id="status">Choose a line, then compare the immediate clears.</p><div id="result"><button class="primary-action" id="start">Accept the contract →</button></div>`);
   const grid = $('#shiftGrid');
   grid.innerHTML = Array.from({ length: size * size }, (_, cell) => `<button class="shift-cell" data-cell="${cell}" role="gridcell"></button>`).join('');
-  let board = [], forecast = [], axis = 'row', selected = null, moves = 12, score = 0, over = true;
+  let board = [], forecast = [], axis = 'row', selected = null, moves = 8, score = 0, clearedTotal = 0, over = true;
   const nextIcon = () => Math.floor(random() * icons.length);
   function draw(highlight = []) {
     const selectedCells = new Set(selected == null ? [] : Array.from({ length: size }, (_, offset) => axis === 'row' ? selected * size + offset : offset * size + selected));
     grid.querySelectorAll('[data-cell]').forEach((tile) => { const cell = Number(tile.dataset.cell); tile.textContent = icons[board[cell]]; tile.className = `shift-cell ${selectedCells.has(cell) ? 'selected' : ''} ${highlight.includes(cell) ? 'clearing' : ''}`; tile.disabled = over; tile.setAttribute('aria-label', `Row ${Math.floor(cell / size) + 1}, column ${cell % size + 1}, ${icons[board[cell]]}${selectedCells.has(cell) ? ', selected line' : ''}`); });
-    $('#forecast').textContent = forecast.map((value) => icons[value]).join(' '); $('#shiftScore').textContent = score; $('#shiftMoves').textContent = moves;
+    $('#forecast').textContent = forecast.map((value) => icons[value]).join(' '); $('#shiftScore').textContent = `${clearedTotal} / ${target}`; $('#shiftMoves').textContent = moves;
     $('#shiftBack').disabled = over || selected == null; $('#shiftForward').disabled = over || selected == null;
-    $('#shiftBack').textContent = axis === 'row' ? '← Shift row' : '↑ Shift column'; $('#shiftForward').textContent = axis === 'row' ? 'Shift row →' : 'Shift column ↓';
+    const backward = selected == null ? 0 : immediateReefClear(board, size, axis, selected, -1).count;
+    const forward = selected == null ? 0 : immediateReefClear(board, size, axis, selected, 1).count;
+    $('#shiftBack').textContent = selected == null ? (axis === 'row' ? '← Shift row' : '↑ Shift column') : `${axis === 'row' ? '←' : '↑'} ${backward} now`;
+    $('#shiftForward').textContent = selected == null ? (axis === 'row' ? 'Shift row →' : 'Shift column ↓') : `${forward} now ${axis === 'row' ? '→' : '↓'}`;
   }
   function settle() {
-    let chain = 0, total = 0, clusters;
+    let chain = 0, total = 0, raw = 0, clusters;
     while ((clusters = reefClusters(board, size)).length && chain < 4) {
-      chain += 1; const cleared = [...new Set(clusters.flat())]; total += cleared.length * chain;
+      chain += 1; const cleared = [...new Set(clusters.flat())]; raw += cleared.length; total += cleared.length * chain;
       cleared.forEach((cell) => { board[cell] = null; });
       for (let column = 0; column < size; column += 1) {
         const kept = Array.from({ length: size }, (_, row) => board[row * size + column]).filter((value) => value != null);
@@ -716,19 +724,19 @@ function shellShift() {
         kept.forEach((value, row) => { board[row * size + column] = value; });
       }
     }
-    score += total; $('#shiftChain').textContent = chain ? `${chain}×` : '—';
-    if (chain) { beep(520 + chain * 90, .1); vibrate(chain > 1 ? 'heavy' : 'medium'); $('#status').textContent = `${total} shells cleared${chain > 1 ? ` in a ${chain}× chain` : ''}.`; }
+    score += total; clearedTotal += raw; $('#shiftChain').textContent = chain ? `${chain}×` : '—';
+    if (chain) { beep(520 + chain * 90, .1); vibrate(chain > 1 ? 'heavy' : 'medium'); $('#status').textContent = `${raw} shells cleared${chain > 1 ? ` in a ${chain}× chain` : ''}.`; }
     else $('#status').textContent = 'No cluster. Use the forecast to set up the next current.';
   }
   function shift(amount) {
-    if (over || selected == null) return note(`Choose a ${axis} first`); board = shiftReef(board, size, axis, selected, amount); moves -= 1; settle(); draw(); track('shell_shift', { axis, selected, amount, moves, score });
-    if (!moves) { over = true; draw(); finish('Tide exhausted', score, current, { scoreLabel: `${score} shell points`, detail: 'Whole-line planning beats lucky swaps' }); $('#again').onclick = reset; }
+    if (over || selected == null) return note(`Choose a ${axis} first`); board = shiftReef(board, size, axis, selected, amount); moves -= 1; settle(); draw(); track('shell_shift', { axis, selected, amount, moves, score, cleared: clearedTotal });
+    if (clearedTotal >= target || !moves) { over = true; draw(); finish(clearedTotal >= target ? 'Contract crushed' : 'Tide exhausted', clearedTotal, current, { scoreLabel: `${clearedTotal} shells cleared`, detail: clearedTotal >= target ? `${moves} currents still in the tank` : `${target - clearedTotal} short · every clear came from your shift` }); $('#again').onclick = reset; }
   }
   function setAxis(next) { axis = next; selected = null; $('#rowMode').setAttribute('aria-pressed', String(axis === 'row')); $('#columnMode').setAttribute('aria-pressed', String(axis === 'column')); $('#rowMode').classList.toggle('active', axis === 'row'); $('#columnMode').classList.toggle('active', axis === 'column'); $('#status').textContent = `ROW/COLUMN: ${axis.toUpperCase()} · choose one on the board.`; draw(); }
   grid.querySelectorAll('[data-cell]').forEach((tile) => tile.onclick = () => { const cell = Number(tile.dataset.cell); selected = axis === 'row' ? Math.floor(cell / size) : cell % size; $('#status').textContent = `${axis === 'row' ? 'Row' : 'Column'} ${selected + 1} selected. Choose a direction below.`; draw(); });
   $('#rowMode').onclick = () => setAxis('row'); $('#columnMode').onclick = () => setAxis('column'); $('#shiftBack').onclick = () => shift(-1); $('#shiftForward').onclick = () => shift(1);
-  function reset() { board = Array.from({ length: size * size }, nextIcon); forecast = Array.from({ length: 10 }, nextIcon); axis = 'row'; selected = null; moves = 12; score = 0; over = false; $('#result').replaceChildren(); setAxis('row'); }
-  board = Array.from({ length: size * size }, nextIcon); forecast = Array.from({ length: 10 }, nextIcon); draw(); $('#start').onclick = reset;
+  function reset() { board = generateClusterFreeReef({ size, iconCount: icons.length, random }).board; forecast = Array.from({ length: 12 }, nextIcon); axis = 'row'; selected = null; moves = 8; score = 0; clearedTotal = 0; over = false; $('#result').replaceChildren(); setAxis('row'); }
+  board = generateClusterFreeReef({ size, iconCount: icons.length, random }).board; forecast = Array.from({ length: 12 }, nextIcon); draw(); $('#start').onclick = reset;
   return () => { over = true; };
 }
 

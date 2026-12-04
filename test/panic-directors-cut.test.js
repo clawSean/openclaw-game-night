@@ -2,11 +2,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
+  DIRECTORS_REELS,
   PANIC_GESTURES,
+  authoredReel,
   dragOffset,
   leviathanPhase,
   timerPresentation,
 } from '../public/games/panic-directors-cut.js';
+
+test('Director Cut reels are authored, bounded, and replayable', () => {
+  assert.equal(DIRECTORS_REELS.length, 3);
+  for (let index = 0; index < DIRECTORS_REELS.length; index += 1) {
+    const reel = authoredReel(index);
+    assert.equal(reel.length, 12);
+    assert.deepEqual(reel.map((scene) => scene.act), [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3]);
+    assert.equal(reel.every((scene) => scene.id && scene.command && scene.type), true);
+  }
+});
 
 test('Director Cut teaches every supported gesture before first play', () => {
   assert.deepEqual(PANIC_GESTURES, ['tap', 'hold', 'wait', 'drag']);

@@ -177,7 +177,8 @@ await navigate('shell-shift');
 await click('#start');
 await click('[data-cell="10"]');
 await click('#shiftForward');
-assert.equal(await evaluate(`document.querySelector('#shiftMoves').textContent`), '11');
+assert.equal(await evaluate(`document.querySelector('#shiftMoves').textContent`), '7');
+assert.match(await evaluate(`document.querySelector('#shiftScore').textContent`), /\/ 18/);
 
 // Panic: the first authored command accepts only its intended prop.
 await navigate('clawcade-panic');
@@ -204,10 +205,13 @@ assert.equal(await evaluate(`Boolean(document.querySelector('#signalCast svg[rol
 await navigate('ghost-fleet');
 assert.equal(await evaluate(`Boolean(document.querySelector('#ghostJoinButton'))`), true);
 assert.equal(await evaluate(`document.querySelectorAll('#ghostCards [data-command]').length`), 6);
+await navigate('liars-lagoon');
+assert.equal(await evaluate(`Boolean(document.querySelector('#lagoonJoinButton'))`), true);
+assert.equal(await evaluate(`document.querySelectorAll('#lagoonFaces [data-face]').length`), 5);
 
 for (const width of [360, 430]) {
   await send('Emulation.setDeviceMetricsOverride', { width, height: 844, deviceScaleFactor: 1, mobile: true });
-  for (const game of ['claw-four', 'kraken-sequence', 'abyss-sweep', 'shell-shuffle', 'reef-reflex', 'abyss-expedition', 'kraken-current', 'tide-tell', 'echo-wake', 'pearl-ricochet', 'shell-shift', 'clawcade-panic', 'signal-storm', 'panic-directors-cut', 'ghost-fleet']) {
+  for (const game of ['claw-four', 'kraken-sequence', 'abyss-sweep', 'shell-shuffle', 'reef-reflex', 'abyss-expedition', 'kraken-current', 'tide-tell', 'echo-wake', 'pearl-ricochet', 'shell-shift', 'clawcade-panic', 'signal-storm', 'panic-directors-cut', 'ghost-fleet', 'liars-lagoon']) {
     await send('Page.navigate', { url: `${appOrigin}/?room=${room}&game=${game}` });
     await sleep(180);
     assert.equal(await evaluate('document.documentElement.scrollWidth'), width, `${game} overflows at ${width}px`);
@@ -216,5 +220,5 @@ for (const width of [360, 430]) {
 }
 
 assert.deepEqual(browserErrors, []);
-console.log('browser lab passed: 15 cabinets; all five Telegram originals preserved; flagship wave rendered; 360–430px no overflow/unnamed buttons/errors');
+console.log('browser lab passed: 16 cabinets; all five Telegram originals preserved; maximum-fun wave rendered; 360–430px no overflow/unnamed buttons/errors');
 socket.close();

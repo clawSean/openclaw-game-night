@@ -1,6 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handleSignalStorm, resetSignalStormForTests } from '../server/games/signal-storm.js';
+import { signalVignette } from '../public/games/signal-storm.js';
+
+test('Signal Storm gives each outcome combination a distinct causal vignette', () => {
+  const base = { route: 'PORT', system: 'SHIELDS' };
+  const lines = [
+    signalVignette('coral-gate', { ...base, navChoice: 'PORT', engineerChoice: 'SHIELDS' }),
+    signalVignette('coral-gate', { ...base, navChoice: 'PORT', engineerChoice: 'SONAR' }),
+    signalVignette('coral-gate', { ...base, navChoice: 'DIVE', engineerChoice: 'SHIELDS' }),
+    signalVignette('coral-gate', { ...base, navChoice: 'DIVE', engineerChoice: 'SONAR' }),
+  ];
+  assert.equal(new Set(lines).size, 4);
+});
 
 function request(body = {}) {
   const payload = Buffer.from(JSON.stringify(body));

@@ -174,6 +174,20 @@ export function reefClusters(board, size, minimum = 3) {
   return clusters;
 }
 
+export function immediateReefClear(board, size, axis, index, amount) {
+  const shifted = shiftReef(board, size, axis, index, amount);
+  const cells = [...new Set(reefClusters(shifted, size).flat())];
+  return { board: shifted, cells, count: cells.length };
+}
+
+export function generateClusterFreeReef({ size = 5, iconCount = 4, random = Math.random, maxAttempts = 1000 } = {}) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    const board = Array.from({ length: size * size }, () => Math.floor(random() * iconCount));
+    if (!reefClusters(board, size).length) return { board, attempt };
+  }
+  throw new Error(`no cluster-free reef after ${maxAttempts} attempts`);
+}
+
 export function reflectPearl({ x, y, vx, vy }, width, height, radius = 12) {
   let nextX = x + vx;
   let nextY = y + vy;

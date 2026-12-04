@@ -50,7 +50,7 @@ function findPlayer(room, body) {
 }
 
 function beginMatch(room) {
-  room.fleet = createGame(`${room.id}:match:${room.match}`);
+  room.fleet = createGame(`${room.id}:chart:${Math.ceil(room.match / 2)}`);
   room.phase = room.fleet.phase;
   room.rematchReady = [];
   room.updatedAt = nowIso();
@@ -159,6 +159,7 @@ export async function handleGhostFleet({ req, json, readJson, roomId, action }) 
     }
     if (room.rematchReady.length === 2) {
       room.match += 1;
+      room.players.forEach((item) => { item.role = item.role === 'red' ? 'gold' : 'red'; });
       beginMatch(room);
     }
     return json(200, { room: roomView(room, player) });

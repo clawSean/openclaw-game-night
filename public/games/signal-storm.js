@@ -15,6 +15,21 @@ function mildredSub(hull = 3) {
   return `<svg viewBox="0 0 210 105" role="img" aria-label="Mildred the submarine, hull condition ${hull} of 3"><path class="mildred-prop" d="M25 53 7 35m18 18L7 71"/><path class="mildred-hull" d="M30 52q18-34 93-29 42 3 66 29-25 29-72 29H61Q38 76 30 52Z"/><path class="mildred-fin" d="m83 25 17-18 27 18M78 80l-17 16h48l12-16"/><circle cx="91" cy="49" r="12"/><circle cx="125" cy="49" r="12"/><path class="mildred-smile" d="M91 66q18 10 36 0"/>${leak}${crack}</svg>`;
 }
 
+const crisisVignettes = {
+  "coral-gate": ["Mildred threads the coral teeth. Clack pretends this was routine.", "The route was perfect; the wrong system showers Pip in decorative bolts.", "Pip saves the hull while Mildred enthusiastically headbutts coral.", "Wrong water, wrong switch. Mildred leaves paint in the reef."],
+  "thermal-vent": ["Coolant sings and Mildred surfs the thermal plume.", "Clean water outside; engineering turns the cabin into soup.", "The engine stays cool while the bow kisses obsidian.", "Obsidian outside. Sauna inside. Nobody writes this down."],
+  leviathan: ["The leviathan bites empty water and Mildred escapes under its chin.", "The route works; the wrong system broadcasts dinner bells.", "The system goes quiet while Mildred steers through a tentacle.", "The leviathan receives two excellent reasons to keep chasing."],
+  "crush-depth": ["The ribs stop singing. Mildred rises one offended meter.", "Correct route, wrong system: the cabin compresses into modern art.", "Pip saves the pressure while Clack aims for the loudest trench wall.", "The trench squeezes. Mildred squeaks. The crew learns vocabulary."],
+  "surface-run": ["Mildred punches through daylight with one illegal splash.", "The route is true; the wrong system turns the run into a corkscrew.", "The system fires perfectly while the bow chooses a collapsing wall.", "The ocean rejects the entire plan and sends an invoice."],
+};
+
+export function signalVignette(crisisId, outcome = {}) {
+  const navOk = outcome.navChoice === outcome.route;
+  const engineerOk = outcome.engineerChoice === outcome.system;
+  const index = navOk ? (engineerOk ? 0 : 1) : (engineerOk ? 2 : 3);
+  return (crisisVignettes[crisisId] || crisisVignettes["coral-gate"])[index];
+}
+
 export function mountSignalStorm(ctx) {
   const { mount, shell, roomId, note, track, vibrate, beep, goMenu } = ctx;
   shell("⚓", "ASYMMETRIC CO-OP / BETA", "Two players see different clues. Say what your partner needs, lock your own control, and bring Mildred home.", `<div class="room-strip">ROOM <strong id="stormRoom"></strong><button id="stormShare" class="text-button">Share ↗</button></div><div class="scorebar storm-score"><span>HULL <strong id="stormHull">◆◆◆</strong></span><span>CRISIS <strong id="stormStage">—</strong></span><span>TIME <strong id="stormTime">—</strong></span></div><section class="signal-stage" id="signalStage"><div class="signal-water"></div><div class="signal-cracks" aria-hidden="true"></div><div class="signal-cast" id="signalCast"></div><div class="signal-role" id="stormRole">JOIN THE CREW</div><div class="signal-porthole"><div class="signal-sweep" aria-hidden="true"></div><div class="signal-mildred" id="stormMildred"></div><strong id="stormCrisis">MILDRED IS WAITING</strong><p id="stormThreat">Two crew members. Two different screens. One nervous submarine.</p></div><aside class="signal-clue" id="stormClue">Join to receive your private instrument panel.</aside><div class="signal-controls" id="stormControls"></div><p class="game-status" id="stormStatus">Loading crew manifest…</p><div id="stormResult"></div></section><div id="stormJoin"><label for="stormName">Your crew name</label><div class="join-row"><input id="stormName" maxlength="24" placeholder="Captain Claw"><button id="stormJoinButton" class="primary-action">Join</button></div></div>`);
@@ -104,7 +119,7 @@ export function mountSignalStorm(ctx) {
     const needed = room.you?.role === "navigator" ? room.outcome?.route : room.outcome?.system;
     const partnerChoice = room.you?.role === "navigator" ? room.outcome?.engineerChoice : room.outcome?.navChoice;
     const partnerNeeded = room.you?.role === "navigator" ? room.outcome?.system : room.outcome?.route;
-    tutorial.innerHTML = `<strong>CAUSE REPLAY</strong><div class="signal-replay"><span>Your panel<b>${ownChoice || "NO INPUT"}</b><em class="${ownChoice === needed ? "good" : "bad"}">${ownChoice === needed ? "CORRECT" : `NEEDED ${needed}`}</em></span><i>+</i><span>Partner panel<b>${partnerChoice || "NO INPUT"}</b><em class="${partnerChoice === partnerNeeded ? "good" : "bad"}">${partnerChoice === partnerNeeded ? "CORRECT" : `NEEDED ${partnerNeeded}`}</em></span></div><p>${room.outcome?.message || "Crisis resolved."}</p><button class="primary-action" id="stormAck" ${room.acknowledged ? "disabled" : ""}>${room.acknowledged ? (room.teammateAcknowledged ? "Advancing…" : "Understood · waiting on partner") : "Understood · continue"}</button>`;
+    tutorial.innerHTML = `<strong>CAUSE REPLAY</strong><div class="signal-replay"><span>Your panel<b>${ownChoice || "NO INPUT"}</b><em class="${ownChoice === needed ? "good" : "bad"}">${ownChoice === needed ? "CORRECT" : `NEEDED ${needed}`}</em></span><i>+</i><span>Partner panel<b>${partnerChoice || "NO INPUT"}</b><em class="${partnerChoice === partnerNeeded ? "good" : "bad"}">${partnerChoice === partnerNeeded ? "CORRECT" : `NEEDED ${partnerNeeded}`}</em></span></div><blockquote class="signal-vignette">${signalVignette(room.outcome?.crisisId, room.outcome)}</blockquote><p>${room.outcome?.message || "Crisis resolved."}</p><button class="primary-action" id="stormAck" ${room.acknowledged ? "disabled" : ""}>${room.acknowledged ? (room.teammateAcknowledged ? "Advancing…" : "Understood · waiting on partner") : "Understood · continue"}</button>`;
     $("#stormAck").onclick = acknowledge;
   }
 

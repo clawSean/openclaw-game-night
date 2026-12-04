@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {
   expectedSequence,
   echoWakeStep,
+  generateClusterFreeReef,
   generateDeducibleBoard,
   hashSeed,
+  immediateReefClear,
   reefClusters,
   reflectPearl,
   seededRandom,
@@ -72,6 +74,16 @@ test('reef shifts wrap whole lines and clusters remain orthogonal', () => {
   assert.deepEqual(shiftReef(board, 4, 'row', 0, 1).slice(0, 4), [3, 0, 1, 2]);
   assert.deepEqual(shiftReef(board, 4, 'column', 0, -1).filter((_, i) => i % 4 === 0), [1, 0, 0, 0]);
   assert.deepEqual(reefClusters([0, 0, 1, 2, 0, 3, 1, 2, 3, 3, 3, 2, 1, 1, 2, 2], 4).map((group) => group.length).sort(), [3, 4, 5]);
+});
+
+test('Shell Shift starts causal and previews only the chosen immediate clear', () => {
+  const random = seededRandom('causal-reef');
+  const { board, attempt } = generateClusterFreeReef({ size: 5, iconCount: 4, random });
+  assert.equal(reefClusters(board, 5).length, 0);
+  assert.ok(attempt >= 1);
+  const preview = immediateReefClear(board, 5, 'row', 2, 1);
+  assert.deepEqual(preview.board, shiftReef(board, 5, 'row', 2, 1));
+  assert.equal(preview.count, new Set(reefClusters(preview.board, 5).flat()).size);
 });
 
 test('pearl reflections are deterministic at every wall', () => {

@@ -173,6 +173,7 @@
   border-color: #ff8270;
   background: linear-gradient(#4c2228, #1e1d27);
 }
+.signal-vignette { margin: .8rem 0; padding: .75rem; border-left: 4px solid #ffc94d; border-radius: 0 12px 12px 0; background: #291f0f; color: #fff0bd; font-weight: 800; line-height: 1.35; }
 .signal-brief {
   border-color: #2ee6c8;
 }

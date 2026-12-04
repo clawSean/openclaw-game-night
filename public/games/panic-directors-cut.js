@@ -107,6 +107,19 @@ const dragScenes = [
 
 const pools = { tap: tapScenes, hold: holdScenes, wait: waitScenes, target: targetScenes, drag: dragScenes };
 
+export const DIRECTORS_REELS = Object.freeze([
+  Object.freeze(['alarm', 'hatch', 'porthole', 'mine', 'patch', 'bubble', 'valve', 'kraken', 'rope', 'fuse', 'signal', 'laser']),
+  Object.freeze(['clam', 'puffer', 'intruder', 'eel', 'cargo', 'alarm', 'porthole', 'mine', 'pearl', 'bubble', 'valve', 'kraken']),
+  Object.freeze(['fuse', 'lever', 'signal', 'laser', 'patch', 'clam', 'intruder', 'eel', 'rope', 'alarm', 'valve', 'mine']),
+]);
+
+const sceneById = new Map(Object.entries(pools).flatMap(([type, scenes]) => scenes.map((scene) => [scene.id, { ...scene, type }])));
+
+export function authoredReel(index = 0) {
+  const ids = DIRECTORS_REELS[((index % DIRECTORS_REELS.length) + DIRECTORS_REELS.length) % DIRECTORS_REELS.length];
+  return ids.map((id, sceneIndex) => ({ ...sceneById.get(id), act: Math.floor(sceneIndex / 4) + 1 }));
+}
+
 const bossPhases = [
   { ...waitScenes[1], id: 'boss-hide', command: 'HIDE!', boss: true },
   { ...holdScenes[0], id: 'boss-hold', command: 'HOLD FAST!', boss: true },
@@ -114,17 +127,7 @@ const bossPhases = [
 ];
 
 function regularRun() {
-  const typeOrder = shuffle(['tap', 'hold', 'wait', 'target', 'drag']);
-  const queues = Object.fromEntries(Object.entries(pools).map(([type, scenes]) => [type, shuffle(scenes)]));
-  const acts = [];
-  for (let act = 0; act < 3; act += 1) {
-    const types = shuffle([...typeOrder]).slice(0, 4);
-    acts.push(types.map((type) => {
-      const scene = queues[type].shift() || shuffle(pools[type])[0];
-      return { ...scene, type, act: act + 1 };
-    }));
-  }
-  return acts.flat();
+  return authoredReel(Math.floor(Math.random() * DIRECTORS_REELS.length));
 }
 
 export function mountPanic(ctx) {
@@ -185,6 +188,7 @@ export function mountPanic(ctx) {
   let pausedByVisibility = false;
   let lastFailure = '';
   let lastTimerSecond = -1;
+  let encoreRun = null;
 
   function clearTimers() {
     clearTimeout(timeoutId);
@@ -439,8 +443,9 @@ export function mountPanic(ctx) {
     props.innerHTML = `<div class="pdc-finale"><strong>${cleared ? 'Captain Clack survives opening night.' : 'Captain Clack demands a rewrite.'}</strong><span>${score} scenes saved · ${lives} lives left · ${finalScore} points${isBest ? ' · NEW BEST' : ''}</span>${!cleared && lastFailure ? `<em>Final miss: ${lastFailure}</em>` : ''}</div>`;
     $('#pdc-status').textContent = cleared ? 'You read every boss telegraph and saved the show.' : `Final miss: ${lastFailure || 'The show ran out of lives.'} Replay is one tap away.`;
     setCaptain(cleared ? 'win' : 'lose');
-    $('#pdc-actions').innerHTML = '<button class="pdc-primary" id="pdc-replay">Replay instantly</button>';
-    $('#pdc-replay').onclick = startRun;
+    $('#pdc-actions').innerHTML = '<button class="pdc-primary" id="pdc-encore">Encore this reel</button><button class="pdc-menu" id="pdc-fresh">Fresh reel</button>';
+    $('#pdc-encore').onclick = () => startRun(true);
+    $('#pdc-fresh').onclick = () => startRun(false);
     vibrate(cleared ? 'heavy' : 'medium');
     beep(cleared ? 820 : 190, .2);
     if (cleared) fx.particles({ origin: props.querySelector('.pdc-finale'), type: 'spark', count: 24, spread: 150, duration: 1200, colors: ['#ffd65a', '#47d9ff', '#ff4e63', '#55efb3'] });
@@ -524,9 +529,10 @@ export function mountPanic(ctx) {
     }
   }
 
-  function startRun() {
+  function startRun(encore = false) {
     clearTimers();
-    run = regularRun();
+    run = encore && encoreRun ? encoreRun.map((scene) => ({ ...scene })) : regularRun();
+    encoreRun = run.map((scene) => ({ ...scene }));
     index = 0;
     lives = 4;
     score = 0;
@@ -535,7 +541,7 @@ export function mountPanic(ctx) {
     lastFailure = '';
     currentScene = null;
     $('#pdc-actions').replaceChildren();
-    track('panic_director_start', { sceneCount: run.length, authoredPool: Object.values(pools).flat().length });
+    track('panic_director_start', { sceneCount: run.length, authoredPool: Object.values(pools).flat().length, encore });
     showRegular();
   }
 
