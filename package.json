@@ -9,6 +9,14 @@
     "check": "node --check server/index.js && node --check public/app.js && node --test test/*.test.js",
     "test:browser": "node test/browser-lab.mjs",
     "test:flagship": "node test/flagship-browser-lab.mjs",
-    "test:widget-demo": "node test/widget-demo-browser.mjs"
+    "test:widget-demo": "node test/widget-demo-browser.mjs",
+    "build:riptide": "esbuild src/riptide-run.js --bundle --format=esm --minify --outfile=public/games/riptide-run.js"
+  },
+  "dependencies": {
+    "@babylonjs/core": "9.40.0",
+    "phaser": "4.3.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }

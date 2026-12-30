@@ -21,7 +21,7 @@ tg?.ready?.();
 tg?.expand?.();
 const params = new URLSearchParams(location.search);
 const startParam = tg?.initDataUnsafe?.start_param || params.get('tgWebAppStartParam') || '';
-const directExperiences = new Set(['widget-demo', 'tidal-salvage', 'daily-tide', 'keel-over']);
+const directExperiences = new Set(['riptide-run', 'widget-demo', 'tidal-salvage', 'daily-tide', 'keel-over']);
 for (const candidate of [startParam, params.get('game')]) {
   if (/^daily-tide-20\d{6}$/.test(candidate)) directExperiences.add(candidate);
 }
@@ -48,6 +48,7 @@ function track(event, data = {}) {
   localStorage.setItem(labKey, JSON.stringify(events.slice(-250)));
 }
 const games = [
+  { id: 'riptide-run', icon: '🌊', name: 'Riptide Run', tag: '3D CURRENT SURFER', desc: 'Three lanes. Gold pearls. One more ride through the coral.', color: 'sea' },
   { id: 'claw-four', icon: '🦞', name: 'Claw Four', tag: 'PLAY TOGETHER', desc: 'Drop, block, and steal the win. Two claws enter.', color: 'coral' },
   { id: 'kraken-sequence', icon: '🐙', name: 'Kraken Sequence', tag: 'MEMORY', desc: 'Watch the deep-sea signals. Repeat them or sink.', color: 'violet' },
   { id: 'abyss-sweep', icon: '💣', name: 'Abyss Sweep', tag: 'LOGIC', desc: 'Find the safe route through a mine-filled reef.', color: 'gold' },
@@ -123,7 +124,7 @@ function open(id, { write = 'replace' } = {}) {
   menu.classList.toggle('hidden', !!id);
   view.classList.toggle('hidden', !id);
   back.classList.toggle('hidden', !id);
-  title.textContent = id === 'keel-over' ? 'Keel Over' : id?.startsWith('daily-tide') ? 'Daily Tide' : id === 'widget-demo' ? 'Mini App Lab' : id === 'tidal-salvage' ? 'Tidal Salvage' : id ? games.find((g) => g.id === id)?.name || 'Clawcade' : 'Clawcade';
+  title.textContent = id === 'riptide-run' ? 'Riptide Run' : id === 'keel-over' ? 'Keel Over' : id?.startsWith('daily-tide') ? 'Daily Tide' : id === 'widget-demo' ? 'Mini App Lab' : id === 'tidal-salvage' ? 'Tidal Salvage' : id ? games.find((g) => g.id === id)?.name || 'Clawcade' : 'Clawcade';
   const url = id ? `${location.pathname}?room=${encodeURIComponent(roomId)}&game=${id}` : `${location.pathname}?room=${encodeURIComponent(roomId)}`;
   if (write === 'push') history.pushState({ clawcadeGame: id }, '', url);
   if (write === 'replace') history.replaceState({ clawcadeGame: id }, '', url);
@@ -146,6 +147,15 @@ function open(id, { write = 'replace' } = {}) {
   if (id === 'liars-lagoon') cleanup = mountLiarsLagoon({ mount, shell, roomId, note, track, vibrate, beep });
   if (id === 'claw-four') cleanup = clawFour();
   if (id === 'widget-demo') cleanup = widgetDemo();
+  if (id === 'riptide-run') {
+    const slot = mount.appendChild(document.createElement('div'));
+    slot.textContent = 'Opening the current…';
+    let dispose;
+    cleanup = () => { dispose?.(); slot.remove(); };
+    import('./games/riptide-run.js').then(({ mountRun }) => {
+      if (slot.isConnected) dispose = mountRun({ mount: slot, record, track });
+    }).catch(() => { if (slot.isConnected) slot.textContent = '3D failed to load. Use Back and retry.'; });
+  }
   if (id === 'keel-over') {
     const slot = mount.appendChild(document.createElement('div'));
     slot.textContent = 'Opening the raft…';
