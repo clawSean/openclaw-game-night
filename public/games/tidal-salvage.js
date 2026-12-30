@@ -50,7 +50,10 @@ export function scoreDrop(bay, target, hits, streak) {
 const bayOf = (x) => clamp(Math.floor(x / 64), 0, 4);
 const bayName = (i) => 'ABCDE'[i];
 
-export function mountSalvage({ mount, best, record, track, vibrate, beep }) {
+export function mountSalvage({ mount, best, record, track, vibrate, beep, daily, paint, challenge }) {
+  const contract = daily?.bays || CONTRACT;
+  const key = daily?.key || ID;
+  const results = [];
   mount.innerHTML = `
   <section class="salvage" aria-label="Tidal Salvage">
     <div class="salvage-head"><p>CLAWCADE / DEEP SEA WORKS</p><strong>THE DROP RIG</strong></div>
@@ -71,6 +74,33 @@ export function mountSalvage({ mount, best, record, track, vibrate, beep }) {
   </section>`;
   const get = (id) => mount.querySelector('#' + id);
   const [board, status, aim, left, action, right] = ['salBoard', 'salStatus', 'salAim', 'salLeft', 'salAction', 'salRight'].map(get);
+  const help = mount.querySelector('.salvage-help');
+  const share = document.createElement('button');
+  const copy = document.createElement('textarea');
+  if (daily) {
+    mount.querySelector('section').setAttribute('aria-label','Daily Tide');
+    mount.querySelector('.salvage-head p').textContent = daily.date + ' UTC';
+    mount.querySelector('.salvage-head strong').textContent = contract.map(bayName).join(' → ');
+    help.textContent = 'Gold bay +300 · consecutive gold +100 per streak step · new bumper +30 · pink ★ extra +200.';
+    share.textContent = 'Challenge friends ↗';
+    share.style.cssText = 'background:#ffcb72;color:#151b35;border:0;border-radius:10px;min-height:44px;font-weight:bold';
+    copy.readOnly = true;
+    copy.setAttribute('aria-label','Copy challenge');
+    share.hidden = copy.hidden = true;
+    help.before(share, copy);
+    share.onclick = async () => {
+      const text = challenge(daily,total,results);
+      try {
+        if (navigator.share) { await navigator.share({text}); return; }
+      } catch (err) { if (err.name === 'AbortError') return; }
+      try {
+        await navigator.clipboard.writeText(text);
+        share.textContent = 'Challenge copied ✓';
+      } catch {
+        copy.value = text; copy.hidden = false; copy.select();
+      }
+    };
+  }
   const ctx = board.getContext('2d');
   if (!ctx) { status.textContent = 'This browser could not open the salvage board.'; action.disabled = true; left.disabled = true; right.disabled = true; aim.disabled = true; return () => {}; }
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -79,7 +109,7 @@ export function mountSalvage({ mount, best, record, track, vibrate, beep }) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let ball, index, total, streak, phase, landing, frame, last, debt, trail = [];
   const pressed = new Map();
-  const target = () => CONTRACT[Math.min(index, CONTRACT.length - 1)];
+  const target = () => contract[Math.min(index, contract.length - 1)];
   const steer = () => clamp([...pressed.values()].reduce((a, b) => a + b, 0), -1, 1);
   function text(value, x, y, color, font = 'bold 12px system-ui') {
     ctx.fillStyle = color; ctx.font = font; ctx.textAlign = 'center'; ctx.fillText(value, x, y);
@@ -103,7 +133,9 @@ export function mountSalvage({ mount, best, record, track, vibrate, beep }) {
       ctx.setLineDash([3, 5]); ctx.strokeStyle = '#6ce4d2';
       ctx.beginPath(); ctx.moveTo(ball.x, 38); ctx.lineTo(ball.x, 57); ctx.stroke(); ctx.setLineDash([]);
     }
-    PEGS.forEach(([x, y, r], i) => {
+    const turn = phase === 'done' || phase === 'between' ? index - 1 : index;
+    if (daily) paint(ctx,ball,daily.stars[turn],phase,contract[turn],circle,text);
+    else PEGS.forEach(([x, y, r], i) => {
       const hit = ball.hits.has(i);
       circle(x, y, r, hit ? '#624126' : '#143b47', hit ? '#ffc76c' : '#43818b');
       circle(x, y, r - 4, hit ? '#ffbf67' : '#286474');
@@ -125,8 +157,15 @@ export function mountSalvage({ mount, best, record, track, vibrate, beep }) {
   }
   function update(message) {
     get('salScore').textContent = total;
-    get('salBest').textContent = best(ID);
+    get('salBest').textContent = best(key);
     get('salDrop').textContent = `${phase === 'between' ? index : Math.min(index + 1, 5)} / 5`;
+    if (daily) {
+      share.hidden = phase !== 'done';
+      get('salDrop').textContent = results.join('') + '·'.repeat(5-results.length);
+      get('salDrop').style.fontSize = '.86rem';
+      if (phase === 'aim') message = 'Drop '+(index+1)+' → gold '+bayName(target())+' · Tap board to aim, then drop.';
+      if (phase === 'fall') message = 'Hold ◀ or ▶ to steer to '+bayName(target())+(ball.hits.has(daily.stars[index])?' · ★ +200!':' · Chase the pink ★');
+    }
     status.textContent = message;
     aim.disabled = phase !== 'aim';
     left.disabled = right.disabled = phase !== 'fall';
@@ -139,19 +178,31 @@ export function mountSalvage({ mount, best, record, track, vibrate, beep }) {
     ball = createCapsule(Number(aim.value));
     update(`Contract: bay ${bayName(target())} · aim, then drop.`);
   }
-  function reset() { index = total = streak = 0; next(); }
+  function reset() {
+    results.length = 0; copy.hidden = true; share.textContent = 'Challenge friends ↗';
+    index = total = streak = 0; next(); }
   function finish(expired) {
     const bay = expired ? -1 : bayOf(ball.x), wanted = target();
     const result = scoreDrop(bay, wanted, ball.hits.size, streak);
+    if (daily && expired) {
+      pressed.clear(); next(); status.textContent = 'Jammed! Free retry · aim for '+bayName(wanted); return;
+    }
+    const prize = daily && ball.hits.has(daily.stars[index]);
+    if (prize) result.points += 200;
+    if (daily) results.push(result.bull ? prize ? '🌟' : '🟡' : prize ? '🟣' : '⚪');
     landing = { bay, target: wanted };
     total += result.points; streak = result.streak; index++;
     pressed.clear(); trail = [];
     phase = index < CONTRACT.length ? 'between' : 'done';
-    const personal = phase === 'done' && record(ID, total);
-    if (phase === 'done') track('round_end', { game: ID, score: total, personalBest: personal });
+    const personal = phase === 'done' && record(key, total);
+    if (phase === 'done') track('round_end', { game: key, score: total, personalBest: personal });
     vibrate(result.bull ? 'heavy' : 'medium'); beep(result.bull ? 720 : 330, .14);
     const label = expired ? 'Capsule jammed' : result.bull ? `Target hit${streak > 1 ? ` ×${streak}` : ''}` : `Bay ${bayName(bay)}`;
-    update(`${label} · +${result.points} · ${ball.hits.size} bumpers${phase === 'done' ? personal ? ' · NEW BEST' : ' · RUN COMPLETE' : ''}`);
+    if (daily) {
+      const delta = Math.abs(bay-wanted);
+      const why = result.bull ? 'Gold '+bayName(bay)+' ×'+streak : bayName(bay)+' · '+delta+' '+(bay<wanted?'left':'right')+' of '+bayName(wanted);
+      update(why+(prize?' ★':'')+' · +'+result.points+(phase==='done'?(personal?' · NEW BEST':' · FINISH'):''));
+    } else update(`${label} · +${result.points} · ${ball.hits.size} bumpers${phase === 'done' ? personal ? ' · NEW BEST' : ' · RUN COMPLETE' : ''}`);
     action.focus({ preventScroll: true });
   }
   function tick(now) {
@@ -160,6 +211,7 @@ export function mountSalvage({ mount, best, record, track, vibrate, beep }) {
     while (phase === 'fall' && debt >= STEP) {
       debt -= STEP;
       const event = stepCapsule(ball, steer());
+      if (daily && event.hit && ball.hits.has(daily.stars[index])) status.textContent = '★ +200! Hold ◀ / ▶ for gold '+bayName(target());
       if (event.hit) { vibrate('light'); beep(190 + 27 * ball.hits.size, .055); }
       if (event.landed || event.expired) { finish(!event.landed); return; }
     }

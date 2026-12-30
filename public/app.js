@@ -21,7 +21,10 @@ tg?.ready?.();
 tg?.expand?.();
 const params = new URLSearchParams(location.search);
 const startParam = tg?.initDataUnsafe?.start_param || params.get('tgWebAppStartParam') || '';
-const directExperiences = new Set(['widget-demo', 'tidal-salvage']);
+const directExperiences = new Set(['widget-demo', 'tidal-salvage', 'daily-tide']);
+for (const candidate of [startParam, params.get('game')]) {
+  if (/^daily-tide-20\d{6}$/.test(candidate)) directExperiences.add(candidate);
+}
 const isExperience = (id) => directExperiences.has(id) || games.some((g) => g.id === id);
 const roomId = (params.get('room') || (directExperiences.has(startParam) ? `${startParam}-lab` : startParam) || 'dev-divers-gaming').replace(/[^a-z0-9-]/gi, '-');
 const initialExperience = params.get('game') || (directExperiences.has(startParam) ? startParam : '');
@@ -120,7 +123,7 @@ function open(id, { write = 'replace' } = {}) {
   menu.classList.toggle('hidden', !!id);
   view.classList.toggle('hidden', !id);
   back.classList.toggle('hidden', !id);
-  title.textContent = id === 'widget-demo' ? 'Mini App Lab' : id === 'tidal-salvage' ? 'Tidal Salvage' : id ? games.find((g) => g.id === id)?.name || 'Clawcade' : 'Clawcade';
+  title.textContent = id?.startsWith('daily-tide') ? 'Daily Tide' : id === 'widget-demo' ? 'Mini App Lab' : id === 'tidal-salvage' ? 'Tidal Salvage' : id ? games.find((g) => g.id === id)?.name || 'Clawcade' : 'Clawcade';
   const url = id ? `${location.pathname}?room=${encodeURIComponent(roomId)}&game=${id}` : `${location.pathname}?room=${encodeURIComponent(roomId)}`;
   if (write === 'push') history.pushState({ clawcadeGame: id }, '', url);
   if (write === 'replace') history.replaceState({ clawcadeGame: id }, '', url);
@@ -143,6 +146,15 @@ function open(id, { write = 'replace' } = {}) {
   if (id === 'liars-lagoon') cleanup = mountLiarsLagoon({ mount, shell, roomId, note, track, vibrate, beep });
   if (id === 'claw-four') cleanup = clawFour();
   if (id === 'widget-demo') cleanup = widgetDemo();
+  if (id?.startsWith('daily-tide')) {
+    const slot = mount.appendChild(document.createElement('div'));
+    slot.textContent = 'Opening the salvage rig…';
+    let dispose;
+    cleanup = () => { dispose?.(); slot.remove(); };
+    import('./games/daily-tide.js').then(({ mountDaily }) => {
+      if (slot.isConnected) dispose = mountDaily({ id, mount: slot, best, record, track, vibrate, beep });
+    }).catch(() => { if (slot.isConnected) slot.textContent = 'The rig did not load. Reopen Daily Tide to retry.'; });
+  }
   if (id === 'tidal-salvage') {
     const slot = mount.appendChild(document.createElement('div'));
     slot.textContent = 'Opening the salvage rig…';
