@@ -50,6 +50,6 @@ if(!o.passed&&o.mesh.position.z<.65){o.passed=true;if(o.l===lane){if(o.hazard){e
 }
 objects=objects.filter(o=>{if(o.mesh.position.z < -5){o.mesh.dispose();return false;}return true;});
 }
-scene.render();if(!mount.dataset.render)mount.dataset.render=String(scene.getActiveIndices());});
+scene.render();if(!(Number(mount.dataset.render)>0))mount.dataset.render=String(scene.getActiveIndices());});
 return ()=>{window.removeEventListener('keydown',key);window.removeEventListener('resize',resize);window.removeEventListener('blur',blur);document.removeEventListener('visibilitychange',visibility);engine.stopRenderLoop();scene.dispose();engine.dispose();};
 }
