@@ -184,7 +184,7 @@ function widgetDemo() {
         <div class="widget-demo-mark" aria-hidden="true">🦞</div>
         <p class="eyebrow">The widget workaround</p>
         <h2 id="widgetDemoTitle">Touch the controls.</h2>
-        <p>This is the same HTML/JS interaction Telegram widgets promised, opened as a native sheet instead of living inside the message.</p>
+        <p>Live controls, right inside Telegram. Try the native-sheet alternative to chat widgets.</p>
       </div>
 
       <section class="widget-panel" aria-labelledby="modeLabel">
