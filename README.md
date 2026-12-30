@@ -66,3 +66,15 @@ Main Button integration without adding a second BotFather app.
 - No Telegram token or API credentials are needed in this app.
 
 Room state is not durable yet, so avoid promising uninterrupted multiplayer games across service restarts. The solo games are entirely client-side.
+
+### Tidal Salvage · direct-launch prototype
+
+Aim on the launch rail and steer a falling capsule through bumpers into the
+marked bay. Five drops per run; bumper hits and target streaks boost your score.
+Hold the on-screen arrows or use keyboard arrows. Your best stays on this device.
+
+- [Open in Telegram](https://t.me/crustaSean_bot/clawfour?startapp=tidal-salvage)
+- [Open in a browser](https://games.jpop.cloud/?game=tidal-salvage)
+- Local: `http://127.0.0.1:8787/?game=tidal-salvage`. Browser proof:
+  `APP_ORIGIN=http://127.0.0.1:8787 node test/tidal-salvage-browser.mjs`
+  against a local Chromium CDP endpoint (default `127.0.0.1:18800`).

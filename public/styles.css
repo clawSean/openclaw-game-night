@@ -795,3 +795,28 @@ button:focus-visible,input:focus-visible,a:focus-visible { outline:3px solid var
 .widget-demo-hero .live-pill { max-width:calc(100% - 4rem); }
 .widget-demo-hero h2 { max-width:calc(100% - 3rem); }
 .widget-demo-hero>p:last-child { max-width:100%; }
+
+/* Direct-launch Tidal Salvage: leave the existing cabinets untouched. */
+.salvage { width:min(100%, 407px); margin-inline:auto; display:grid; gap:.55rem; }
+.salvage-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.2rem .6rem; }
+.salvage-head p,.salvage-head strong,.salvage-instruments span { margin:0; color:#a9ccc9; font:700 .68rem ui-monospace,monospace; letter-spacing:.08em; }
+.salvage-head strong { color:#ffd28d; }
+.salvage-instruments,.salvage-controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.4rem; }
+.salvage-instruments div { background:#10232d; border:1px solid #36616a; border-radius:8px; padding:.35rem .45rem; }
+.salvage-instruments span,.salvage-instruments b { display:block; }
+.salvage-instruments b { color:#f3fffb; font-size:1.11rem; font-variant-numeric:tabular-nums; }
+#salBoard { display:block; width:min(100%, 46vh); width:min(100%, 46svh); height:auto; aspect-ratio:8/9; justify-self:center; border:1px solid #3d6670; border-radius:9px; touch-action:manipulation; }
+#salStatus { min-height:2.6em; margin:0; color:#f9e4ae; font-size:.91rem; line-height:1.3; }
+.salvage-rail { display:flex; align-items:center; gap:.65rem; color:#c6e1de; font-size:.8rem; }
+.salvage-rail input { min-width:45px; flex:1; min-height:28px; accent-color:#a4f2e4; }
+.salvage-controls { grid-template-columns:1fr 2.4fr 1fr; }
+.salvage-controls button { min-height:48px; padding:.3rem; border:1px solid #528a91; border-radius:8px; background:#17353e; color:#f0fffc; font-weight:750; touch-action:none; user-select:none; }
+.salvage-controls button:active:not(:disabled) { background:#2c6468; }
+.salvage-controls button:disabled { opacity:.58; }
+#salAction:not(:disabled) { background:#a1efda; color:#11292a; border-color:#a1efda; }
+.salvage-help { margin:0; color:#b6cfcd; font-size:.8rem; line-height:1.36; }
+@media (max-height:650px) {
+  .salvage { gap:.31rem; }
+  .salvage-head { display:none; }
+  #salBoard { width:min(100%, max(140px, calc((100vh - 330px) * .8889))); width:min(100%, max(140px, calc((100svh - 330px) * .8889))); }
+}

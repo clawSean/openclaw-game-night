@@ -20,9 +20,11 @@ const tg = window.Telegram?.WebApp;
 tg?.ready?.();
 tg?.expand?.();
 const params = new URLSearchParams(location.search);
-const startParam = tg?.initDataUnsafe?.start_param || '';
-const roomId = (params.get('room') || (startParam === 'widget-demo' ? 'widget-demo-lab' : startParam) || 'dev-divers-gaming').replace(/[^a-z0-9-]/gi, '-');
-const initialExperience = params.get('game') || (startParam === 'widget-demo' ? 'widget-demo' : '');
+const startParam = tg?.initDataUnsafe?.start_param || params.get('tgWebAppStartParam') || '';
+const directExperiences = new Set(['widget-demo', 'tidal-salvage']);
+const isExperience = (id) => directExperiences.has(id) || games.some((g) => g.id === id);
+const roomId = (params.get('room') || (directExperiences.has(startParam) ? `${startParam}-lab` : startParam) || 'dev-divers-gaming').replace(/[^a-z0-9-]/gi, '-');
+const initialExperience = params.get('game') || (directExperiences.has(startParam) ? startParam : '');
 const $ = (selector, root = document) => root.querySelector(selector);
 const menu = $('#menuView');
 const view = $('#gameView');
@@ -118,7 +120,7 @@ function open(id, { write = 'replace' } = {}) {
   menu.classList.toggle('hidden', !!id);
   view.classList.toggle('hidden', !id);
   back.classList.toggle('hidden', !id);
-  title.textContent = id === 'widget-demo' ? 'Mini App Lab' : id ? games.find((g) => g.id === id)?.name || 'Clawcade' : 'Clawcade';
+  title.textContent = id === 'widget-demo' ? 'Mini App Lab' : id === 'tidal-salvage' ? 'Tidal Salvage' : id ? games.find((g) => g.id === id)?.name || 'Clawcade' : 'Clawcade';
   const url = id ? `${location.pathname}?room=${encodeURIComponent(roomId)}&game=${id}` : `${location.pathname}?room=${encodeURIComponent(roomId)}`;
   if (write === 'push') history.pushState({ clawcadeGame: id }, '', url);
   if (write === 'replace') history.replaceState({ clawcadeGame: id }, '', url);
@@ -141,6 +143,15 @@ function open(id, { write = 'replace' } = {}) {
   if (id === 'liars-lagoon') cleanup = mountLiarsLagoon({ mount, shell, roomId, note, track, vibrate, beep });
   if (id === 'claw-four') cleanup = clawFour();
   if (id === 'widget-demo') cleanup = widgetDemo();
+  if (id === 'tidal-salvage') {
+    const slot = mount.appendChild(document.createElement('div'));
+    slot.textContent = 'Opening the salvage rig…';
+    let dispose;
+    cleanup = () => { dispose?.(); slot.remove(); };
+    import('./games/tidal-salvage.js').then(({ mountSalvage }) => {
+      if (slot.isConnected) dispose = mountSalvage({ mount: slot, best, record, track, vibrate, beep });
+    }).catch(() => { if (slot.isConnected) slot.textContent = 'The rig did not load. Reopen Tidal Salvage to retry.'; });
+  }
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 function goMenu() { open('', { write: 'replace' }); }
@@ -148,7 +159,7 @@ back.onclick = goMenu;
 tg?.BackButton?.onClick?.(goMenu);
 window.addEventListener('popstate', () => {
   const id = new URLSearchParams(location.search).get('game');
-  open(games.some((game) => game.id === id) ? id : '', { write: 'none' });
+  open(isExperience(id) ? id : '', { write: 'none' });
 });
 $('#soundButton').onclick = () => { sound = !sound; localStorage.setItem('clawcade:sound', sound ? 'on' : 'off'); syncSound(); if (sound) beep(); };
 $('#copyLabReport').onclick = async () => {
@@ -924,4 +935,4 @@ function clawFour(){
   $('#shareRoom').onclick=async()=>{const url=`${location.origin}${location.pathname}?room=${encodeURIComponent(roomId)}&game=claw-four`;if(navigator.share){try{await navigator.share({title:'Claw Four',url});}catch{}}else{await navigator.clipboard.writeText(url);note('Room link copied');}};
   refresh();let poll;const schedule=()=>{if(!alive)return;poll=setTimeout(async()=>{await refresh();schedule();},room?.status==='active'?1000:2500);};schedule();return()=>{alive=false;clearTimeout(poll);};
 }
-syncSound();renderMenu();open(initialExperience === 'widget-demo' || games.some(g=>g.id===initialExperience) ? initialExperience : '');
+syncSound();renderMenu();open(isExperience(initialExperience) ? initialExperience : '');
