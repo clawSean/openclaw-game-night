@@ -61,6 +61,15 @@ async function exercise({ mode, width, height, source, query, full }) {
     await ev("document.querySelector('#start').click()");
     assert.equal(await ev("document.body.dataset.bank"),'0');
     assert.equal(await ev("document.querySelector('#pause').textContent"),'Pause');
+    if(width===390){
+      await until("document.body.dataset.mode==='over'",125000);
+      assert.match(await ev("document.querySelector('#message').textContent"),/Mission ended/);
+      const loss=await send('Page.captureScreenshot',{format:'png'});
+      await writeFile('docs/evidence/salvage-reactor/timeout-loss.png',Buffer.from(loss.data,'base64'));
+      await ev("document.querySelector('#start').click()");
+      assert.equal(await ev("document.body.dataset.mode"),'running');
+      console.log('PASS full real-time timeout loss and retry');
+    }
     assert.equal(errors.length,0,JSON.stringify(errors));
     console.log('PASS rendered collect/bank/pause/retry/detail',width);
   } finally {ws.close(); await fetch(cdp+'/json/close/'+page.id);}

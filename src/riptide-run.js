@@ -25,6 +25,26 @@ const ground=CreateBox('ocean',{width:9,height:.2,depth:65},scene);ground.positi
 for(const x of [-4.3,-1.4,1.4,4.3]){const m=CreateBox('guide',{width:.06,height:.04,depth:65},scene);m.position.set(x,-.46,20);m.material=line;}
 const rider=CreateSphere('rider',{diameter:1.1,segments:12},scene);rider.scaling.z=1.5;rider.material=teal;
 for(const x of [-.65,.65]){const claw=CreateSphere('claw',{diameter:.55,segments:8},scene);claw.parent=rider;claw.position.set(x,0,.35);claw.material=teal;}
+// Bounded scenery pool: all decoration stays outside the playable lanes.
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const scenery=[];
+const reef=mat('reef','#985bb5'), kelp=mat('kelp','#24a89d');
+for(let i=0;i<24;i++){
+ const side=i%2?1:-1,z= i*2.5;
+ const rock=CreateSphere('reef-spire',{diameter:1,segments:6},scene);
+ rock.position.set(side*(5.4+(i%3)*.5),.15,z);
+ rock.scaling.set(1+(i%3)*.25,1.8+(i%4)*.65,1.4);
+ rock.material=i%3?reef:kelp;scenery.push(rock);
+}
+const wake=[];
+for(let i=0;i<12;i++){
+ const bubble=CreateSphere('wake',{diameter:.12,segments:6},scene);
+ bubble.material=teal;bubble.setEnabled(!reducedMotion);wake.push(bubble);
+}
+for(const x of [-.26,.26]){
+ const eye=CreateSphere('eye',{diameter:.2,segments:8},scene);
+ eye.parent=rider;eye.position.set(x,.43,.48);eye.material=gold;
+}
 let lane=1,score=0,chain=0,elapsed=0,spawn=0,mode='ready',objects=[],last=performance.now(),best=0,serial=0;
 try{best=Number(localStorage.getItem('clawcade:riptide-run:best'))||0;}catch{}
 function hud(){ $('.score').textContent=score+' pts · streak '+chain;$('.best').textContent='BEST '+best;mount.dataset.lane=lane;mount.dataset.mode=mode;mount.dataset.score=score;}
@@ -43,10 +63,14 @@ hud();engine.resize();
 engine.runRenderLoop(()=>{
 const now=performance.now(),dt=Math.min((now-last)/1000,.04);last=now;
 if(mode==='running'){
-elapsed+=dt;if(elapsed>=60){end(true);}spawn-=dt;rider.position.x+=( (lane-1)*2.8-rider.position.x)*Math.min(1,dt*20);
+elapsed+=dt;
+for(const rock of scenery){rock.position.z-=reducedMotion?0:dt*8;if(rock.position.z < -8)rock.position.z+=60;}
+rider.rotation.z=(reducedMotion?0:1)*((lane-1)*2.8-rider.position.x)*-.12;
+for(let i=0;i<wake.length;i++){const b=wake[i],t=(elapsed*2+i/12)%1;b.position.set(rider.position.x+Math.sin(i*5)*t*.7,-.1+t*.3,-.7-t*3);b.scaling.setAll(1-t*.7);}
+if(elapsed>=60){end(true);}spawn-=dt;rider.position.x+=( (lane-1)*2.8-rider.position.x)*Math.min(1,dt*20);
 if(spawn<=0){spawn=1.25;const hazardLane=serial<2?serial:Math.floor(Math.random()*3);serial++;for(let l=0;l<3;l++){const hazard=l===hazardLane;const mesh=hazard?CreateBox('coral',{size:1.25},scene):CreateSphere('pearl',{diameter:.7,segments:8},scene);mesh.material=hazard?coral:gold;mesh.position.set((l-1)*2.8,0,38);objects.push({mesh,l,hazard,passed:false});}}
 for(const o of objects){o.mesh.position.z-=dt*Math.min(13,8+elapsed*.055);o.mesh.rotation.y+=dt;
-if(!o.passed&&o.mesh.position.z<.65){o.passed=true;if(o.l===lane){if(o.hazard){end();break;}chain++;score+=10+Math.min(chain,10)*2;hud();}else if(!o.hazard&&o.l===((lane+1)%3)){/* visual only */}}
+if(!o.passed&&o.mesh.position.z<.65){o.passed=true;if(o.l===lane){if(o.hazard){end();break;}chain++;score+=10+Math.min(chain,10)*2;o.mesh.setEnabled(false);$('.message').textContent=chain%5===0?'🌊 '+chain+' pearl streak! Keep surfing!':'+'+(10+Math.min(chain,10)*2)+' · '+Math.max(0,Math.ceil(60-elapsed))+' seconds to the reef exit';hud();}else if(!o.hazard&&o.l===((lane+1)%3)){/* visual only */}}
 }
 objects=objects.filter(o=>{if(o.mesh.position.z < -5){o.mesh.dispose();return false;}return true;});
 }
