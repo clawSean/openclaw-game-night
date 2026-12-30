@@ -8,6 +8,8 @@ import { handleSignalStorm } from "./games/signal-storm.js";
 import { handleGhostFleet } from "./games/ghost-fleet.js";
 import { handleLiarsLagoon } from "./games/liars-lagoon.js";
 
+import { play } from "./games/pearl-strike.js";
+
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const rootDir = join(__dirname, "..");
 const publicDir = join(rootDir, "public");
@@ -68,9 +70,14 @@ function json(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-async function readJson(req) {
+async function readJson(req, limit = Infinity) {
   const chunks = [];
-  for await (const chunk of req) chunks.push(chunk);
+  let bytes = 0;
+  for await (const chunk of req) {
+    bytes += chunk.length;
+    if (bytes > limit) throw new Error("Request too large");
+    chunks.push(chunk);
+  }
   if (!chunks.length) return {};
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
@@ -227,6 +234,14 @@ createServer(async (req, res) => {
   try {
     const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
     const parts = url.pathname.split("/").filter(Boolean);
+    if (parts.slice(0,4).join("/") === "api/games/pearl-strike/rooms") {
+      if (req.method !== "POST") return json(res, 405, { error: "POST required" });
+      let body;
+      try { body = await readJson(req, 4096); }
+      catch { return json(res, 400, { error: "Invalid or oversized JSON" }); }
+      const result = play(parts[4], parts[5], body);
+      return json(res, result.status, result);
+    }
     if (parts[0] === "api" && parts[1] === "games" && parts[2] === "signal-storm" && parts[3] === "rooms") {
       return await handleSignalStorm({
         req,

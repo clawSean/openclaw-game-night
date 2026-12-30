@@ -820,3 +820,18 @@ button:focus-visible,input:focus-visible,a:focus-visible { outline:3px solid var
   .salvage-head { display:none; }
   #salBoard { width:min(100%, max(140px, calc((100vh - 330px) * .8889))); width:min(100%, max(140px, calc((100svh - 330px) * .8889))); }
 }
+
+.strike { max-width: 520px; margin: auto; background: radial-gradient(ellipse at top right,#175369,#091b34 70%); color: #effaff; border:1px solid #357588; border-radius:24px; padding:18px; overflow-wrap:anywhere }
+.strike small,.strike a,.strike summary { color:#7afce1; font-weight:800 }
+.strike h2 { margin:12px 0; font-size:26px }
+.strike button,.strike input { width:100%; min-width:0; min-height:48px; padding:10px; border:2px solid transparent; border-radius:15px; font:inherit; font-weight:750; margin:5px 0; color:#fff; background:#20486a }
+.strike input { background:#08172c; font-size:16px }
+.strike button[aria-pressed=true] { border-color:#ffda81; background:#88422f }
+.strike button:not([aria-pressed]) { color:#1a2036; background:#ffba86 }
+.strike button:disabled { opacity:.55 }
+.strike details,.strike p { line-height:1.45; margin:12px 0 }
+.psGrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(96px,1fr)); gap:6px }
+.psGrid strong { display:block; color:#ffe2a0; font-size:22px }
+.psRow { display:flex; gap:8px; padding:12px 0; border-bottom:1px solid #ffffff30; align-items:center }
+.psRow span:first-child { flex:1 }
+.psRow b { color:#ffda81 }

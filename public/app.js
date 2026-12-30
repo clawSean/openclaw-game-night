@@ -21,12 +21,13 @@ tg?.ready?.();
 tg?.expand?.();
 const params = new URLSearchParams(location.search);
 const startParam = tg?.initDataUnsafe?.start_param || params.get('tgWebAppStartParam') || '';
-const directExperiences = new Set(['riptide-run', 'widget-demo', 'tidal-salvage', 'daily-tide', 'keel-over']);
+const directExperiences = new Set(['pearl-strike', 'riptide-run', 'widget-demo', 'tidal-salvage', 'daily-tide', 'keel-over']);
 for (const candidate of [startParam, params.get('game')]) {
   if (/^daily-tide-20\d{6}$/.test(candidate)) directExperiences.add(candidate);
 }
 const isExperience = (id) => directExperiences.has(id) || games.some((g) => g.id === id);
 const roomId = (params.get('room') || (directExperiences.has(startParam) ? `${startParam}-lab` : startParam) || 'dev-divers-gaming').replace(/[^a-z0-9-]/gi, '-');
+let strikeRoom = roomId;
 const initialExperience = params.get('game') || (directExperiences.has(startParam) ? startParam : '');
 const $ = (selector, root = document) => root.querySelector(selector);
 const menu = $('#menuView');
@@ -48,6 +49,7 @@ function track(event, data = {}) {
   localStorage.setItem(labKey, JSON.stringify(events.slice(-250)));
 }
 const games = [
+  { id: 'pearl-strike', icon: '🪸', name: 'Pearl Strike', tag: 'ONLINE · 2–6', desc: 'Dive alone or steal a crowded reef with your only flare.', color: 'coral' },
   { id: 'riptide-run', icon: '🌊', name: 'Riptide Run', tag: '3D CURRENT SURFER', desc: 'Three lanes. Gold pearls. One more ride through the coral.', color: 'sea' },
   { id: 'claw-four', icon: '🦞', name: 'Claw Four', tag: 'PLAY TOGETHER', desc: 'Drop, block, and steal the win. Two claws enter.', color: 'coral' },
   { id: 'kraken-sequence', icon: '🐙', name: 'Kraken Sequence', tag: 'MEMORY', desc: 'Watch the deep-sea signals. Repeat them or sink.', color: 'violet' },
@@ -125,7 +127,8 @@ function open(id, { write = 'replace' } = {}) {
   view.classList.toggle('hidden', !id);
   back.classList.toggle('hidden', !id);
   title.textContent = id === 'riptide-run' ? 'Riptide Run' : id === 'keel-over' ? 'Keel Over' : id?.startsWith('daily-tide') ? 'Daily Tide' : id === 'widget-demo' ? 'Mini App Lab' : id === 'tidal-salvage' ? 'Tidal Salvage' : id ? games.find((g) => g.id === id)?.name || 'Clawcade' : 'Clawcade';
-  const url = id ? `${location.pathname}?room=${encodeURIComponent(roomId)}&game=${id}` : `${location.pathname}?room=${encodeURIComponent(roomId)}`;
+  if (id === 'pearl-strike' && !/^[a-f0-9]{32}$/.test(strikeRoom)) strikeRoom = crypto.randomUUID().replaceAll('-', '');
+  const url = id ? `${location.pathname}?room=${encodeURIComponent(id === 'pearl-strike' ? strikeRoom : roomId)}&game=${id}` : `${location.pathname}?room=${encodeURIComponent(roomId)}`;
   if (write === 'push') history.pushState({ clawcadeGame: id }, '', url);
   if (write === 'replace') history.replaceState({ clawcadeGame: id }, '', url);
   if (id) tg?.BackButton?.show?.(); else tg?.BackButton?.hide?.();
@@ -143,6 +146,14 @@ function open(id, { write = 'replace' } = {}) {
   if (id === 'clawcade-panic') cleanup = clawcadePanic();
   if (id === 'signal-storm') cleanup = mountSignalStorm({ mount, shell, roomId, note, track, vibrate, beep, goMenu });
   if (id === 'panic-directors-cut') cleanup = mountPanic({ mount, record, track, note, vibrate, beep, menu: goMenu });
+  if (id === 'pearl-strike') {
+    const slot = mount.appendChild(document.createElement('div'));
+    let dispose;
+    cleanup = () => { dispose?.(); slot.remove(); };
+    import('./games/pearl-strike.js').then(({ mountStrike }) => {
+      if (slot.isConnected) dispose = mountStrike(slot, note, strikeRoom);
+    }).catch(() => { slot.textContent = 'Reopen Pearl Strike to retry.'; });
+  }
   if (id === 'ghost-fleet') cleanup = mountGhostFleet({ mount, shell, roomId, note, track, vibrate, beep });
   if (id === 'liars-lagoon') cleanup = mountLiarsLagoon({ mount, shell, roomId, note, track, vibrate, beep });
   if (id === 'claw-four') cleanup = clawFour();
