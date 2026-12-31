@@ -59,8 +59,8 @@ export function mountStrike(slot, note, id) {
           p,
           i,
         ) => `<div class="psRow"><span>${p.name}${i === you ? " (you)" : ""} ${p.ready ? "✓" : ""}</span>
-   <span>${lobby ? (i ? "Crew" : "Host") : dive ? "" : p.pick ? reefs[p.pick.reef] + (p.pick.flare ? " 🔥" : "") + " +" + p.gain : "Missed"}</span>
-   <b>${lobby ? "" : p.score}</b></div>`,
+   <span>${lobby ? (i ? "Crew" : "Host") : dive ? "" : p.pick ? reefs[p.pick.reef] + (p.pick.flare ? " 🔥" : "") + " · Dive +" + p.gain : "Missed"}</span>
+   <b>${lobby ? "" : "Total " + p.score}</b></div>`,
       )
       .join("");
     board.innerHTML =
@@ -70,7 +70,7 @@ export function mountStrike(slot, note, id) {
         : dive
           ? me.pick
             ? `<h3>Locked · ${reefs[me.pick.reef]} ${me.pick.flare ? "🔥" : ""}</h3>Waiting for the crew…`
-            : `<p>Pick an empty reef to take its pearls.</p><div class="psGrid">${pots.map((v, i) => `<button data-reef="${i}" aria-pressed="${choice === i}">${reefs[i]}<strong>${v} ◉</strong></button>`).join("")}</div>
+            : `<p>Pick secretly. Dive alone to score; crowds split nothing.</p><div class="psGrid">${pots.map((v, i) => `<button data-reef="${i}" aria-pressed="${choice === i}">${reefs[i]}<strong>${v} ◉</strong></button>`).join("")}</div>
     ${me.flare ? `<button id="flare" aria-pressed="${lit}">🔥 ${lit ? "Armed · tap to disarm" : "Use flare · steal a crowd"}</button>` : "Flare spent"}
     <button data-act="lock" ${choice == null ? "disabled" : ""}>Lock ${choice == null ? "dive" : reefs[choice] + (lit ? " + flare" : "")}</button>`
           : `<p>${done ? "Final pearls · all must agree to replay" : "Dive revealed · equal flares cancel"}</p>${me.ready ? "Ready ✓" : `<button data-act="ready">${done ? "Rematch" : "Next dive"}</button>`}`) +

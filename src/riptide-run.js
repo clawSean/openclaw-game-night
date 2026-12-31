@@ -10,7 +10,8 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js'
 export function mountRun({mount,record,track}) {
 mount.innerHTML=`<section class="riptide"><style>
 .riptide{max-width:640px;margin:auto}.riptide canvas{width:100%;height: min(40vh,380px);display:block;border-radius:20px;background:#061c2c;touch-action:none}.riptide .hud{display:flex;justify-content:space-between;padding:12px;color:#ffd77d;font-weight:800}.riptide nav{display:flex;gap:12px;margin:12px 0}.riptide button{flex:1;min-height:52px;touch-action:manipulation}.riptide p{line-height:1.3;font:14px/1.3 system-ui;margin:8px 0}.riptide .message{min-height:36px}.riptide .hud{padding:8px;font:700 14px system-ui}
-</style><p><b>RIPTIDE RUN · 3D</b><br>Collect gold pearls. Dodge coral blocks. Switch lanes with ← → or the buttons.</p><div class="hud"><span class="score">0 pearls</span><span class="best"></span></div><canvas aria-label="Three lane ocean course"></canvas><p class="message" role="status">Ride for 60 seconds. How many pearls can you collect?</p><nav><button data-left aria-label="Move left">← Left</button><button data-right aria-label="Move right">Right →</button></nav><nav><button data-start>Start run</button><button data-pause disabled>Pause</button></nav></section>`;
+@media(max-height:700px){.riptide canvas{height:32svh}.riptide nav{margin:5px 0}.riptide button{min-height:44px}.riptide p{margin:4px 0;font-size:13px}.riptide .hud{padding:4px}.riptide p b,.riptide p br{display:none}}
+</style><p><b>RIPTIDE RUN · 3D</b><br>Collect gold pearls. Dodge coral fans. Switch lanes with ← → or the buttons.</p><div class="hud"><span class="score">0 pearls</span><span class="best"></span></div><canvas aria-label="Three lane ocean course"></canvas><p class="message" role="status">Ride for 60 seconds. How many pearls can you collect?</p><nav><button data-left aria-label="Move left">← Left</button><button data-right aria-label="Move right">Right →</button></nav><nav><button data-start>Start run</button><button data-pause disabled>Pause</button></nav></section>`;
 const $=s=>mount.querySelector(s), canvas=$('canvas');
 let engine;
 try { engine=new Engine(canvas,true,{stencil:true}); } catch { $('.message').textContent='3D is unavailable on this browser. Use Back to choose another cabinet.'; mount.querySelectorAll('button').forEach(b=>b.disabled=true); return ()=>{}; }
@@ -49,11 +50,11 @@ let lane=1,score=0,chain=0,elapsed=0,spawn=0,mode='ready',objects=[],last=perfor
 try{best=Number(localStorage.getItem('clawcade:riptide-run:best'))||0;}catch{}
 function hud(){ $('.score').textContent=score+' pts · streak '+chain;$('.best').textContent='BEST '+best;mount.dataset.lane=lane;mount.dataset.mode=mode;mount.dataset.score=score;}
 function change(d){if(mode==='running'){lane=Math.max(0,Math.min(2,lane+d));hud();}}
-function pause(){if(mode==='running'){mode='paused';$('.message').textContent='Current paused. Resume when ready.';$('[data-pause]').textContent='Resume';}else if(mode==='paused'){mode='running';$('.message').textContent='Gold spheres score. Coral blocks break your run.';last=performance.now();$('[data-pause]').textContent='Pause';}hud();}
-function start(){for(const o of objects)o.mesh.dispose();objects=[];lane=1;score=chain=elapsed=serial=0;spawn=.2;mode='running';$('[data-start]').textContent='Restart run';$('[data-pause]').disabled=false;$('[data-pause]').textContent='Pause';$('.message').textContent='Gold spheres score. Coral blocks break your run.';last=performance.now();hud();}
+function pause(){if(mode==='running'){mode='paused';$('.message').textContent='Current paused. Resume when ready.';$('[data-pause]').textContent='Resume';}else if(mode==='paused'){mode='running';$('.message').textContent='Gold spheres score. Coral fans break your run.';last=performance.now();$('[data-pause]').textContent='Pause';}hud();}
+function start(){for(const o of objects)o.mesh.dispose();objects=[];rider.position.x=0;lane=1;score=chain=elapsed=serial=0;spawn=.2;mode='running';$('[data-start]').textContent='Restart run';$('[data-pause]').disabled=false;$('[data-pause]').textContent='Pause';$('.message').textContent='Gold spheres score. Coral fans break your run.';last=performance.now();hud();}
 function end(won=false){mode='over';record?.('riptide-run',score);track?.('riptide-finish',{score,elapsed});best=Math.max(best,score);try{localStorage.setItem('clawcade:riptide-run:best',best);}catch{}$('.message').textContent=(won?'Current conquered! ':'Caught by coral! ')+score+' points. Try a different lane and ride again.';$('[data-start]').textContent='Ride again';$('[data-pause]').disabled=true;hud();}
 $('[data-left]').onclick=()=>change(-1);$('[data-right]').onclick=()=>change(1);$('[data-start]').onclick=start;$('[data-pause]').onclick=pause;
-const key=e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('button,a,input,textarea,select')||(e.repeat&&e.key==='Enter'))return;if(['ArrowLeft','ArrowRight','a','d','Enter',' '].includes(e.key)){e.preventDefault();if(e.key==='ArrowLeft'||e.key==='a')change(-1);else if(e.key==='ArrowRight'||e.key==='d')change(1);else if(e.key==='Enter')start();else pause();}};
+const key=e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('a,input,textarea,select')||(e.target.closest?.('button')&&!e.key.startsWith('Arrow'))||(e.repeat&&e.key==='Enter'))return;if(['ArrowLeft','ArrowRight','a','d','Enter',' '].includes(e.key)){e.preventDefault();if(e.key==='ArrowLeft'||e.key==='a')change(-1);else if(e.key==='ArrowRight'||e.key==='d')change(1);else if(e.key==='Enter')start();else pause();}};
 const visibility=()=>{if(document.hidden&&mode==='running')pause();};
 const blur=()=>{if(mode==='running')pause();};
 window.addEventListener('keydown',key);document.addEventListener('visibilitychange',visibility);window.addEventListener('blur',blur);
@@ -67,10 +68,16 @@ elapsed+=dt;
 for(const rock of scenery){rock.position.z-=reducedMotion?0:dt*8;if(rock.position.z < -8)rock.position.z+=60;}
 rider.rotation.z=(reducedMotion?0:1)*((lane-1)*2.8-rider.position.x)*-.12;
 for(let i=0;i<wake.length;i++){const b=wake[i],t=(elapsed*2+i/12)%1;b.position.set(rider.position.x+Math.sin(i*5)*t*.7,-.1+t*.3,-.7-t*3);b.scaling.setAll(1-t*.7);}
-if(elapsed>=60){end(true);}spawn-=dt;rider.position.x+=( (lane-1)*2.8-rider.position.x)*Math.min(1,dt*20);
-if(spawn<=0){spawn=1.25;const hazardLane=serial<2?serial:Math.floor(Math.random()*3);serial++;for(let l=0;l<3;l++){const hazard=l===hazardLane;const mesh=hazard?CreateBox('coral',{size:1.25},scene):CreateSphere('pearl',{diameter:.7,segments:8},scene);mesh.material=hazard?coral:gold;mesh.position.set((l-1)*2.8,0,38);objects.push({mesh,l,hazard,passed:false});}}
-for(const o of objects){o.mesh.position.z-=dt*Math.min(13,8+elapsed*.055);o.mesh.rotation.y+=dt;
-if(!o.passed&&o.mesh.position.z<.65){o.passed=true;if(o.l===lane){if(o.hazard){end();break;}chain++;score+=10+Math.min(chain,10)*2;o.mesh.setEnabled(false);$('.message').textContent=chain%5===0?'🌊 '+chain+' pearl streak! Keep surfing!':'+'+(10+Math.min(chain,10)*2)+' · '+Math.max(0,Math.ceil(60-elapsed))+' seconds to the reef exit';hud();}else if(!o.hazard&&o.l===((lane+1)%3)){/* visual only */}}
+if(elapsed>=60){end(true);scene.render();return;}spawn-=dt;rider.position.x+=( (lane-1)*2.8-rider.position.x)*Math.min(1,dt*20);
+if(spawn<=0){spawn=1.25;const hazardLane=serial<2?serial:Math.floor(Math.random()*3);serial++;for(let l=0;l<3;l++){const hazard=l===hazardLane;const mesh=hazard?CreateSphere('coral',{diameter:1,segments:6},scene):CreateSphere('pearl',{diameter:.7,segments:8},scene);if(hazard){
+ for(const side of [-1,0,1]){
+ const branch=CreateBox('staghorn',{width:.23,height:1.05,depth:.26},scene);
+ branch.parent=mesh;branch.position.set(side*.48,.46,0);branch.rotation.z=-side*.42;branch.material=coral;
+ }
+}
+mesh.material=hazard?coral:gold;mesh.position.set((l-1)*2.8,0,38);objects.push({mesh,l,hazard,passed:false});}}
+for(const o of objects){o.mesh.position.z-=dt*Math.min(13,8+elapsed*.055);if(!o.hazard)o.mesh.rotation.y+=dt;
+if(!o.passed&&o.mesh.position.z<.65){o.passed=true;if(o.l===lane){if(o.hazard){o.mesh.setEnabled(false);end();break;}chain++;score+=10+Math.min(chain,10)*2;o.mesh.setEnabled(false);$('.message').textContent=chain%5===0?'🌊 '+chain+' pearl streak! Keep surfing!':'+'+(10+Math.min(chain,10)*2)+' · '+Math.max(0,Math.ceil(60-elapsed))+' seconds to the reef exit';hud();}else if(!o.hazard&&o.l===((lane+1)%3)){/* visual only */}}
 }
 objects=objects.filter(o=>{if(o.mesh.position.z < -5){o.mesh.dispose();return false;}return true;});
 }

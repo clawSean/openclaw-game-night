@@ -91,9 +91,22 @@ function render(ctx,board,project,selected,preview,owner,progress=0) {
     const doomed=preview && !inside({x:item.x+preview.dx,z:item.z+preview.dz});
     ctx.globalAlpha=item.ghost ? .78 : doomed ? 1-progress : 1;
     box(x,z,.383,.56,0,colors[item.player],['#a83941','#147293','#aa6330','#664e95'][item.player],doomed?'#fc2355':'#fff9df');
-    label(item.player+1,project(x,z,.56),'#112137',17);
+    label(item.ghost?'?':item.player+1,project(x,z,.56),'#112137',17);
     if(doomed) label('×',project(x+.29,z-.22,.68),'#ab003b',20);
     ctx.globalAlpha=1;
+  }
+  if(selected && !progress){
+    const {dx,dz,x,z}=preview;
+    ctx.fillStyle='#102535';ctx.fillRect(60,3,240,23);
+    label('Pull '+Math.abs(x)+' / '+Math.abs(z)+'   ·   slide at 3',[180,15],'#ffdf97',14);
+    if(dx||dz) for(const item of list){
+      const dest={x:item.x+dx,z:item.z+dz};
+      const [a,b]=project(item.x,item.z,.56),[u,v]=project(dest.x,dest.z,.56);
+      ctx.save();ctx.translate(a,b);ctx.rotate(Math.atan2(v-b,u-a));
+      const len=Math.min(38,Math.hypot(u-a,v-b)*.78);
+      poly([[8,-2],[len-8,-2],[len-8,-6],[len,0],[len-8,6],[len-8,2],[8,2]],inside(dest)?'#fff5b0':'#ff4460','#102535');
+      ctx.restore();
+    }
   }
 }
 
