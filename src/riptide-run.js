@@ -1,91 +1,447 @@
-import { Engine } from '@babylonjs/core/Engines/engine.js';
-import { Scene } from '@babylonjs/core/scene.js';
-import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera.js';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
-import { Color3, Color4 } from '@babylonjs/core/Maths/math.color.js';
-import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight.js';
-import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.js';
-import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js';
-import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
-export function mountRun({mount,record,track}) {
-mount.innerHTML=`<section class="riptide"><style>
-.riptide{max-width:640px;margin:auto}.riptide canvas{width:100%;height: min(40vh,380px);display:block;border-radius:20px;background:#061c2c;touch-action:none}.riptide .hud{display:flex;justify-content:space-between;padding:12px;color:#ffd77d;font-weight:800}.riptide nav{display:flex;gap:12px;margin:12px 0}.riptide button{flex:1;min-height:52px;touch-action:manipulation}.riptide p{line-height:1.3;font:14px/1.3 system-ui;margin:8px 0}.riptide .message{min-height:36px}.riptide .hud{padding:8px;font:700 14px system-ui}
-@media(max-height:700px){.riptide canvas{height:32svh}.riptide nav{margin:5px 0}.riptide button{min-height:44px}.riptide p{margin:4px 0;font-size:13px}.riptide .hud{padding:4px}.riptide p b,.riptide p br{display:none}}
-</style><p><b>RIPTIDE RUN · 3D</b><br>Violet +20 bonus. Dodge coral fans. Switch lanes with ← → or the buttons.</p><div class="hud"><span class="score">0 pearls</span><span class="best"></span></div><canvas aria-label="Three lane ocean course"></canvas><p class="message" role="status">Ride for 60 seconds. How many pearls can you collect?</p><nav><button data-left aria-label="Move left">← Left</button><button data-right aria-label="Move right">Right →</button></nav><nav><button data-start>Start run</button><button data-pause disabled>Pause</button></nav></section>`;
-const $=s=>mount.querySelector(s), canvas=$('canvas');
-let engine;
-try { engine=new Engine(canvas,true,{stencil:true}); } catch { $('.message').textContent='3D is unavailable on this browser. Use Back to choose another cabinet.'; mount.querySelectorAll('button').forEach(b=>b.disabled=true); return ()=>{}; }
-engine.setHardwareScalingLevel(1/Math.min(devicePixelRatio,1.5));
-const scene=new Scene(engine);scene.clearColor=new Color4(.018,.065,.105,1);
-scene.fogMode=Scene.FOGMODE_LINEAR;scene.fogStart=22;scene.fogEnd=48;scene.fogColor=new Color3(.018,.065,.105);
-const camera=new FreeCamera('fixed',new Vector3(0,9,-11),scene);camera.setTarget(new Vector3(0,0,11));
-new HemisphericLight('sun',new Vector3(0,1,-.5),scene).intensity=1.2;
-function mat(name,color){const m=new StandardMaterial(name,scene);m.diffuseColor=Color3.FromHexString(color);m.emissiveColor=m.diffuseColor.scale(.18);return m;}
-const bonusMat=mat('moon pearl','#b790ff');
-bonusMat.emissiveColor=Color3.FromHexString('#8955dc');
-const gold=mat('pearl','#ffdc76'), coral=mat('hazard','#ff6559'), teal=mat('rider','#60ffe0'), floor=mat('trench','#123747'), line=mat('lane','#286478');
-const ground=CreateBox('ocean',{width:9,height:.2,depth:65},scene);ground.position.z=20;ground.position.y=-.6;ground.material=floor;
-for(const x of [-4.3,-1.4,1.4,4.3]){const m=CreateBox('guide',{width:.06,height:.04,depth:65},scene);m.position.set(x,-.46,20);m.material=line;}
-const rider=CreateSphere('rider',{diameter:1.1,segments:12},scene);rider.scaling.z=1.5;rider.material=teal;
-for(const x of [-.65,.65]){const claw=CreateSphere('claw',{diameter:.55,segments:8},scene);claw.parent=rider;claw.position.set(x,0,.35);claw.material=teal;}
-// Bounded scenery pool: all decoration stays outside the playable lanes.
-const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const scenery=[];
-const reef=mat('reef','#985bb5'), kelp=mat('kelp','#24a89d');
-for(let i=0;i<24;i++){
- const side=i%2?1:-1,z= i*2.5;
- const rock=CreateSphere('reef-spire',{diameter:1,segments:6},scene);
- rock.position.set(side*(5.4+(i%3)*.5),.15,z);
- rock.scaling.set(1+(i%3)*.25,1.8+(i%4)*.65,1.4);
- rock.material=i%3?reef:kelp;scenery.push(rock);
+import { camera, renderer } from './reef-gl.js';
+import { course, actors } from './reef-art.js';
+import { ui } from './reef-ui.js';
+// World coordinates: x east, y south, z altitude. Tapered reef collision and rendering share a shoulder profile.
+export const bays = [
+  {
+    name: 'Sunbreak',
+    start: [2, 11],
+    gold: [2, 7],
+    sky: [5, 4],
+    dock: [8, 2],
+    reef: [
+      [5, 4, 1.22],
+      [5.6, 8, 1.45],
+      [8.8, 6.6, 0.68],
+      [1, 2, 0.65],
+    ],
+  },
+  {
+    name: 'Split fin',
+    start: [8, 11],
+    gold: [7, 3.6],
+    sky: [7.6, 7],
+    dock: [1.5, 2],
+    reef: [
+      [8, 7, 1.55],
+      [5.2, 7.5, 1.24],
+      [2.6, 8, 0.73],
+      [4, 2.6, 1.12],
+      [1.2, 5, 0.75],
+    ],
+  },
+  {
+    name: 'Needle eye',
+    start: [2, 10.5],
+    gold: [8.4, 7],
+    sky: [5.8, 4.4],
+    dock: [2, 1.6],
+    reef: [
+      [4.5, 9, 1.29],
+      [1.6, 7, 0.96],
+      [5.8, 4.4, 1.27],
+      [8.7, 2, 0.88],
+      [1, 4.6, 0.7],
+    ],
+  },
+];
+const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+const dist = ([x, y], [a, b]) => Math.hypot(x - a, y - b);
+// The reef shoulder narrows above the breaker line. Shared with the mesh.
+export function shoulder(z) {
+  return (
+    1 - 0.16 * Math.min(1, z / 0.94) - 0.26 * clamp((z - 0.94) / 0.28, 0, 1)
+  );
 }
-const wake=[];
-for(let i=0;i<12;i++){
- const bubble=CreateSphere('wake',{diameter:.12,segments:6},scene);
- bubble.material=teal;bubble.setEnabled(!reducedMotion);wake.push(bubble);
+
+// Fixed time of flight for a vault; a skim coasts against constant water drag.
+// A bank exchanges range precision for one elastic deflection off a reef.
+export function flight(bay, from, target, vault, bank = false) {
+  const range = vault ? 5.6 : bank ? 9 : 7.3;
+  const d = dist(from, target),
+    length = Math.min(range, d);
+  const duration = vault ? 1 : 0.74;
+  const dt = duration / 120,
+    g = 20.4;
+  const speed = (length / duration) * (vault ? 1 : 2);
+  const drag = vault ? 0 : speed / duration;
+  let vx = ((target[0] - from[0]) * speed) / (d || 1),
+    vy = ((target[1] - from[1]) * speed) / (d || 1),
+    vz = vault ? (g * duration) / 2 : 0;
+  let [x, y] = from,
+    z = 0,
+    bounced = false;
+  const path = [];
+  for (let i = 0; i <= 120; i++) {
+    let hit = false,
+      bounce = false;
+    for (const [a, b, r] of bay.reef) {
+      const l = Math.hypot(x - a, y - b);
+      const radius = r * shoulder(z) + 0.29;
+      if (z >= 1.22 || l >= radius) continue;
+      if (!bank || bounced || !l) {
+        hit = true;
+        break;
+      }
+      const nx = (x - a) / l,
+        ny = (y - b) / l;
+      const normal = vx * nx + vy * ny;
+      vx -= 1.88 * normal * nx;
+      vy -= 1.88 * normal * ny;
+      x = a + nx * (radius + 0.002);
+      y = b + ny * (radius + 0.002);
+      bounce = bounced = true;
+    }
+    const edge = x < 0 || x > 10 || y < 0 || y > 12;
+    const p = [clamp(x, 0, 10), clamp(y, 0, 12)];
+    path.push({
+      p,
+      z,
+      hit,
+      bounce,
+      gold: Math.hypot(dist(p, bay.gold), z) < 0.84,
+      sky: Math.hypot(dist(p, bay.sky), z - 2.55) < 0.87,
+    });
+    if (hit || edge) break;
+    const scale = Math.max(0, 1 - (drag * dt) / (Math.hypot(vx, vy) || 1));
+    // The mint stream painted by the water shader carries surface shots east.
+    const cross = y - 9.5 - 0.92 * Math.sin(0.87 * x);
+    const current = vault ? 0 : 0.85 * Math.exp(-4 * cross * cross);
+    x += ((vx * (1 + scale)) / 2 + current) * dt;
+    y += (vy * dt * (1 + scale)) / 2;
+    vx *= scale;
+    vy *= scale;
+    if (vault) {
+      z = Math.max(0, z + vz * dt - (g * dt * dt) / 2);
+      vz -= g * dt;
+    }
+  }
+  // A straight bank must actually bank; otherwise it supplants the skim.
+  if (bank && !bounced) path.at(-1).missedBank = true;
+  return path;
 }
-for(const x of [-.26,.26]){
- const eye=CreateSphere('eye',{diameter:.2,segments:8},scene);
- eye.parent=rider;eye.position.set(x,.43,.48);eye.material=gold;
+export function voyage() {
+  return {
+    bay: 0,
+    pos: bays[0].start,
+    shots: 10,
+    gold: false,
+    sky: false,
+    bonus: 0,
+    score: 0,
+    result: '',
+  };
 }
-let lane=1,score=0,chain=0,elapsed=0,spawn=0,mode='ready',objects=[],last=performance.now(),best=0,serial=0;
-try{best=Number(localStorage.getItem('clawcade:riptide-run:best-violet'))||0;}catch{}
-function hud(){ $('.score').textContent=score+' pts · streak '+chain;$('.best').textContent='BEST '+best;mount.dataset.lane=lane;mount.dataset.mode=mode;mount.dataset.score=score;}
-function change(d){if(mode==='running'){lane=Math.max(0,Math.min(2,lane+d));hud();}}
-function pause(){if(mode==='running'){mode='paused';$('[data-start]').disabled=false;$('.message').textContent='Current paused. Resume when ready.';$('[data-pause]').textContent='Resume';}else if(mode==='paused'){mode='running';$('[data-start]').disabled=true;$('.message').textContent='Gold spheres score. Violet +20. Dodge red coral.';last=performance.now();$('[data-pause]').textContent='Pause';}hud();}
-function start(){if(mode==='running'||mode==='lost')return;for(const o of objects)o.mesh.dispose();objects=[];rider.position.x=0;lane=1;score=chain=elapsed=serial=0;spawn=.2;mode='running';$('[data-start]').disabled=true;$('[data-start]').textContent='Restart run';$('[data-pause]').disabled=false;$('[data-pause]').textContent='Pause';$('.message').textContent='Gold spheres score. Violet +20. Dodge red coral.';last=performance.now();hud();}
-function end(won=false){mode='over';$('[data-start]').disabled=false;record?.('riptide-run',score);track?.('riptide-finish',{score,elapsed});best=Math.max(best,score);try{localStorage.setItem('clawcade:riptide-run:best-violet',best);}catch{}$('.message').textContent=(won?'Current conquered! ':'Caught by coral! ')+score+' points. Try a different lane and ride again.';$('[data-start]').textContent='Ride again';$('[data-pause]').disabled=true;hud();}
-$('[data-left]').onclick=()=>change(-1);$('[data-right]').onclick=()=>change(1);$('[data-start]').onclick=start;$('[data-pause]').onclick=pause;
-const key=e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('a,input,textarea,select')||(e.target.closest?.('button')&&!e.key.startsWith('Arrow'))||(e.repeat&&e.key==='Enter'))return;if(['ArrowLeft','ArrowRight','a','d','Enter',' '].includes(e.key)){e.preventDefault();if(e.key==='ArrowLeft'||e.key==='a')change(-1);else if(e.key==='ArrowRight'||e.key==='d')change(1);else if(e.key==='Enter')start();else pause();}};
-const visibility=()=>{if(document.hidden&&mode==='running')pause();};
-const blur=()=>{if(mode==='running')pause();};
-window.addEventListener('keydown',key);document.addEventListener('visibilitychange',visibility);window.addEventListener('blur',blur);
-const resize=()=>engine.resize();window.addEventListener('resize',resize);
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();mode='lost';mount.querySelectorAll('button').forEach(b=>b.disabled=true);$('.message').textContent='Graphics interrupted. Reopen this cabinet to restore 3D.';hud();});
-hud();engine.resize();
-engine.runRenderLoop(()=>{
-const now=performance.now(),dt=Math.min((now-last)/1000,.04);last=now;
-if(mode==='running'){
-elapsed+=dt;
-for(const rock of scenery){rock.position.z-=reducedMotion?0:dt*8;if(rock.position.z < -8)rock.position.z+=60;}
-rider.rotation.z=(reducedMotion?0:1)*((lane-1)*2.8-rider.position.x)*-.12;
-for(let i=0;i<wake.length;i++){const b=wake[i],t=(elapsed*2+i/12)%1;b.position.set(rider.position.x+Math.sin(i*5)*t*.7,-.1+t*.3,-.7-t*3);b.scaling.setAll(1-t*.7);}
-if(elapsed>=60){end(true);scene.render();return;}spawn-=dt;rider.position.x+=( (lane-1)*2.8-rider.position.x)*Math.min(1,dt*20);
-if(spawn<=0){spawn=1.25;const hazardLane=serial<2?serial:Math.floor(Math.random()*3);const bonusLane=serial<2?-1:(hazardLane+1+Math.floor(Math.random()*2))%3;
-serial++;for(let l=0;l<3;l++){const hazard=l===hazardLane;const mesh=hazard?CreateSphere('coral',{diameter:1,segments:6},scene):CreateSphere('pearl',{diameter:.7,segments:8},scene);if(hazard){
- for(const side of [-1,0,1]){
- const branch=CreateBox('staghorn',{width:.23,height:1.05,depth:.26},scene);
- branch.parent=mesh;branch.position.set(side*.48,.46,0);branch.rotation.z=-side*.42;branch.material=coral;
- }
+export function settle(state, path) {
+  const s = { ...state, shots: state.shots - 1 };
+  const last = path.at(-1),
+    bay = bays[s.bay];
+  s.note = 'Reef strike! Shot lost.';
+  if (last.missedBank) s.note = 'No bank! Shot lost.';
+  if (!last.hit && !last.missedBank) {
+    s.pos = last.p;
+    s.note = 'Aim your next shot.';
+    if (!s.sky && path.some((f) => f.sky)) {
+      s.sky = true;
+      s.bonus++;
+      s.score += 150;
+      s.note = 'Sky pearl +150!';
+    }
+    if (!s.gold && path.some((f) => f.gold)) {
+      s.gold = true;
+      s.score += 100;
+      s.note = !state.sky && s.sky ? 'Gold + sky +250!' : 'Gold +100!';
+    }
+    if (dist(s.pos, bay.dock) <= 1.15) {
+      if (!s.gold) s.note = 'Dock locked.';
+      else {
+        s.score += 300;
+        if (s.bay === bays.length - 1) {
+          s.result = 'won';
+          s.score += 300 + s.shots * 30;
+        } else {
+          s.pos = bays[++s.bay].start;
+          s.gold = s.sky = false;
+          s.note = 'Docked +' + (s.score - state.score) + '!';
+        }
+      }
+    }
+  }
+  if (!s.shots && !s.result) s.result = 'lost';
+  return s;
 }
-const bonus=l===bonusLane;
-if(bonus){mesh.scaling.set(1.38,1.72,1.38);}
-mesh.material=hazard?coral:bonus?bonusMat:gold;mesh.position.set((l-1)*2.8,0,38);objects.push({mesh,l,hazard,bonus,passed:false});}}
-for(const o of objects){o.mesh.position.z-=dt*Math.min(13,8+elapsed*.055);if(!o.hazard)o.mesh.rotation.y+=dt;
-if(!o.passed&&o.mesh.position.z<.65){o.passed=true;if(o.l===lane){if(o.hazard){o.mesh.setEnabled(false);end();break;}chain++;const gain=10+Math.min(chain,10)*2+(o.bonus?20:0);score+=gain;o.mesh.setEnabled(false);$('.message').textContent=o.bonus?'Violet pearl! +'+gain+' · '+Math.ceil(60-elapsed)+'s left':chain%5===0?'🌊 '+chain+' pearl streak! Keep surfing!':'+'+(10+Math.min(chain,10)*2)+' · '+Math.max(0,Math.ceil(60-elapsed))+' seconds to the reef exit';hud();}else if(!o.hazard&&o.l===((lane+1)%3)){/* visual only */}}
-}
-objects=objects.filter(o=>{if(o.mesh.position.z < -5){o.mesh.dispose();return false;}return true;});
-}
-scene.render();if(!(Number(mount.dataset.render)>0))mount.dataset.render=String(scene.getActiveIndices());});
-return ()=>{window.removeEventListener('keydown',key);window.removeEventListener('resize',resize);window.removeEventListener('blur',blur);document.removeEventListener('visibilitychange',visibility);engine.stopRenderLoop();scene.dispose();engine.dispose();};
+export function mountRun({ mount, record, track }) {
+  mount.innerHTML = ui;
+  const $ = (sel) => mount.querySelector(sel),
+    canvas = $('canvas');
+  const skim = $('[data-skim]'),
+    jump = $('[data-vault]'),
+    bank = $('[data-bank]'),
+    go = $('[data-start]');
+  const key = 'clawcade:riptide-run:skips-v1';
+  let best = 0;
+  try {
+    best = Number(localStorage.getItem(key)) || 0;
+  } catch {}
+  let s = voyage(),
+    target = [2, 5.5],
+    mode = 'skim',
+    path,
+    launched = null,
+    raf,
+    started = performance.now(),
+    scene,
+    level = -1;
+  let lastPaint = -Infinity;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function update() {
+    lastPaint = -Infinity;
+    path = flight(
+      bays[s.bay],
+      s.pos,
+      target,
+      mode === 'vault',
+      mode === 'bank',
+    );
+    const end = path.at(-1),
+      bad = end.hit || end.missedBank;
+    const busy = launched !== null;
+    mount.dataset.mode = busy ? 'running' : s.result ? 'over' : 'aim';
+    mount.dataset.score = s.score;
+    $('header span').textContent = s.bay + 1 + '/3 · ' + bays[s.bay].name;
+    $('strong').textContent = s.shots + ' shot' + (s.shots === 1 ? '' : 's');
+    $('header b').textContent = s.score + ' pts';
+    $('summary span').textContent = 'Best ' + best;
+    for (const [btn, k] of [
+      [skim, 'skim'],
+      [jump, 'vault'],
+      [bank, 'bank'],
+    ]) {
+      btn.setAttribute('aria-pressed', mode === k);
+      btn.disabled = busy || !!s.result;
+    }
+    go.disabled = busy || (!s.result && dist(s.pos, target) < 0.18);
+    go.textContent = s.result
+      ? 'Replay'
+      : busy
+        ? 'Riding…'
+        : bad
+          ? 'Risk it'
+          : 'Launch';
+    $('.end').innerHTML = s.result
+      ? (s.result === 'won' ? 'BAYS CLEARED' : 'OUT OF SHOTS') +
+        '<em>' +
+        s.score +
+        ' pts</em><small>' +
+        s.bonus +
+        '/3 SKY PEARLS · BEST ' +
+        best +
+        '</small>'
+      : '';
+    const pickup = !s.gold && path.some((f) => f.gold),
+      bonus = !s.sky && path.some((f) => f.sky);
+    const hint = end.hit
+      ? 'Blocked · Vault or bank off the reef.'
+      : end.missedBank
+        ? 'Bank needs a red reef.'
+        : (pickup ? 'Gold +100 · ' : '') +
+          (bonus ? 'Sky +150 · ' : '') +
+          (dist(end.p, bays[s.bay].dock) <= 1.15
+            ? s.gold || pickup
+              ? 'Dock +300'
+              : 'Dock locked'
+            : dist(target, end.p) > 0.15 && mode !== 'bank'
+              ? 'At max range'
+              : s.gold
+                ? 'Land at the flag.'
+                : pickup
+                  ? 'Unlock the flag.'
+                  : 'Gold unlocks the flag.');
+    $('output').textContent = s.result
+      ? (s.result === 'won' ? 'All bays clear! ' : 'Out of shots! ') +
+        s.score +
+        ' pts · ' +
+        s.shots +
+        (s.shots === 1 ? ' shot left' : ' shots left')
+      : busy
+        ? 'Riding the current…'
+        : s.shots === 10 && pickup && !bad && mode === 'skim'
+          ? 'Tap to aim · Gold opens the flag. Vault for violet.'
+          : (s.note && s.note !== 'Aim your next shot.'
+              ? s.note + ' Next: '
+              : '') + hint;
+  }
+  function launch() {
+    if (go.disabled) return;
+    if (s.result) {
+      s = voyage();
+      target = [2, 5.5];
+      mode = 'skim';
+      started = performance.now();
+    } else launched = performance.now();
+    update();
+  }
+  function finish(time) {
+    launched = null;
+    s = settle(s, path);
+    target = s.gold ? bays[s.bay].dock : bays[s.bay].gold;
+    mode = 'skim';
+    if (s.result) {
+      best = Math.max(best, s.score);
+      try {
+        localStorage.setItem(key, best);
+      } catch {}
+      try {
+        record?.('riptide-run', s.score);
+      } catch {}
+      track?.('riptide-finish', {
+        score: s.score,
+        elapsed: (time - started) / 1000,
+        won: s.result === 'won',
+      });
+    }
+    update();
+  }
+  function frame(time) {
+    // Limit ambient GPU load while waiting for the next shot.
+    if (launched === null && time - lastPaint < (still ? 200 : 33)) {
+      raf = requestAnimationFrame(frame);
+      return;
+    }
+    lastPaint = time;
+    if (!scene) {
+      try {
+        scene = renderer(canvas);
+      } catch (error) {
+        console.error(error);
+      }
+      if (!scene) {
+        window.removeEventListener('keydown', keys);
+        mount.textContent =
+          'Reef Golf needs WebGL. Open in a WebGL-capable browser.';
+        return;
+      }
+    }
+    let u = null;
+    if (launched !== null) {
+      u = clamp((time - launched) / (still ? 360 : 1320), 0, 1);
+      if (u === 1) {
+        finish(time);
+        u = null;
+      }
+    }
+    if (level !== s.bay) {
+      level = s.bay;
+      scene.course(...course(bays[level], level, shoulder));
+    }
+    const { width: w, height: h } = canvas.getBoundingClientRect();
+    if (w && h) {
+      const scale = Math.min(devicePixelRatio || 1, 2, 1280 / Math.max(w, h));
+      if (
+        canvas.width !== Math.round(w * scale) ||
+        canvas.height !== Math.round(h * scale)
+      ) {
+        canvas.width = Math.round(w * scale);
+        canvas.height = Math.round(h * scale);
+      }
+      const follow = still || u === null ? 0 : Math.sin(u * Math.PI) ** 2;
+      const pos = path[Math.round((u || 0) * (path.length - 1))].p;
+      const landing = path.at(-1);
+      const focus = pos.map((v, j) => v + 0.26 * (landing.p[j] - v));
+      const cam = camera(w, h, focus, follow, follow * 0.43);
+      const [lx, ly] = cam.project(landing.p, landing.z + 0.12);
+      const label = $('.landing');
+      label.hidden = !!s.result;
+      label.textContent = landing.hit
+        ? 'REEF'
+        : landing.missedBank
+          ? 'NO BANK'
+          : 'LAND';
+      label.style.left =
+        clamp(lx + (lx > w - 83 ? -45 : 45), 32, w - 32) + 'px';
+      label.style.top = clamp(ly, 14, h - 14) + 'px';
+      const flag = $('.flag');
+      const [fx, fy] = cam.project(bays[level].dock, 1);
+      flag.hidden = u === null || (fx > 0 && fx < w && fy > 0 && fy < h);
+      flag.style.left = clamp(fx, 23, w - 23) + 'px';
+      flag.style.top = clamp(fy, 23, h - 23) + 'px';
+      flag.textContent =
+        fx < 0 ? '◀ ⚑' : fx > w ? '⚑ ▶' : fy < 0 ? '▲ ⚑' : '▼ ⚑';
+      const t = still ? 0 : time / 1000;
+      scene.draw(cam, t, actors(bays[level], s, path, u, t, mode));
+      mount.dataset.render = '1';
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  const aim = (e) => {
+    if (s.result || launched !== null) return;
+    const r = canvas.getBoundingClientRect();
+    target = camera(r.width, r.height)
+      .pick((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)
+      .map((v, i) => clamp(v, 0, i ? 12 : 10));
+    s.note = '';
+    update();
+  };
+  canvas.onpointerdown = (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    aim(e);
+  };
+  canvas.onpointermove = (e) => {
+    if (canvas.hasPointerCapture(e.pointerId)) aim(e);
+  };
+  function keys(e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || launched !== null) return;
+    if (
+      e.target !== canvas &&
+      e.target?.closest?.(
+        'button,summary,input,select,textarea,a,[contenteditable]',
+      )
+    )
+      return;
+    const d = {
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+    }[e.key];
+    if (e.code === 'Space' && !e.repeat) {
+      e.preventDefault();
+      launch();
+    } else if (
+      !s.result &&
+      (d || (!e.repeat && ['KeyV', 'KeyB'].includes(e.code)))
+    ) {
+      e.preventDefault();
+      if (d)
+        target = target.map((v, i) =>
+          clamp(v + d[i] * (e.shiftKey ? 0.6 : 0.15), 0, i ? 12 : 10),
+        );
+      else {
+        const k = e.code === 'KeyV' ? 'vault' : 'bank';
+        mode = mode === k ? 'skim' : k;
+      }
+      s.note = '';
+      update();
+    }
+  }
+  for (const [btn, k] of [
+    [skim, 'skim'],
+    [jump, 'vault'],
+    [bank, 'bank'],
+  ])
+    btn.onclick = () => {
+      mode = k;
+      s.note = '';
+      update();
+    };
+  go.onclick = launch;
+  window.addEventListener('keydown', keys);
+  update();
+  raf = requestAnimationFrame(frame);
+  return () => {
+    cancelAnimationFrame(raf);
+    scene?.dispose();
+    window.removeEventListener('keydown', keys);
+    mount.replaceChildren();
+  };
 }

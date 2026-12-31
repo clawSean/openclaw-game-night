@@ -21,7 +21,7 @@ tg?.ready?.();
 tg?.expand?.();
 const params = new URLSearchParams(location.search);
 const startParam = tg?.initDataUnsafe?.start_param || params.get('tgWebAppStartParam') || '';
-const directExperiences = new Set(['moonwake', 'pearl-strike', 'riptide-run', 'widget-demo', 'tidal-salvage', 'daily-tide', 'keel-over']);
+const directExperiences = new Set(['moonwake', 'pearl-strike', 'riptide-run', 'widget-demo', 'tidal-salvage', 'daily-tide', 'keel-over', 'cut-the-catch']);
 for (const candidate of [startParam, params.get('game')]) {
   if (/^daily-tide-20\d{6}$/.test(candidate)) directExperiences.add(candidate);
 }
@@ -49,9 +49,10 @@ function track(event, data = {}) {
   localStorage.setItem(labKey, JSON.stringify(events.slice(-250)));
 }
 const games = [
+  { id: 'cut-the-catch', icon: '🐟', name: 'Cut the Catch', tag: 'SOLO · STRATEGY', desc: 'Split the catch, steal an order and outscore Captain Pike.', color: 'gold' },
   { id: 'moonwake', icon: '🦋', name: 'Moonwake', tag: 'ILLUSTRATED NIGHT FLIGHT', desc: 'Carry the last light through a haunted glasshouse. Dash through thorns. Bring it home.', color: 'coral' },
   { id: 'pearl-strike', icon: '🪸', name: 'Pearl Strike', tag: 'ONLINE · 2–6', desc: 'Dive alone or steal a crowded reef with your only flare.', color: 'coral' },
-  { id: 'riptide-run', icon: '🌊', name: 'Riptide Run', tag: '3D CURRENT SURFER', desc: 'Three lanes. Gold pearls. One more ride through the coral.', color: 'sea' },
+  { id: 'riptide-run', icon: '🌊', name: 'Riptide Run', tag: 'REEF GOLF', desc: 'Skim for gold. Vault for sky pearls. Dock in three bays in ten shots.', color: 'sea' },
   { id: 'claw-four', icon: '🦞', name: 'Claw Four', tag: 'PLAY TOGETHER', desc: 'Drop, block, and steal the win. Two claws enter.', color: 'coral' },
   { id: 'kraken-sequence', icon: '🐙', name: 'Kraken Sequence', tag: 'MEMORY', desc: 'Watch the deep-sea signals. Repeat them or sink.', color: 'violet' },
   { id: 'abyss-sweep', icon: '💣', name: 'Abyss Sweep', tag: 'LOGIC', desc: 'Find the safe route through a mine-filled reef.', color: 'gold' },
@@ -69,7 +70,7 @@ const games = [
   { id: 'ghost-fleet', icon: '☠️', name: 'Ghost Fleet', tag: 'SECRET PROGRAM DUEL', desc: 'Write three moments. Reveal together. Sink your rival in the fog.', color: 'blue' },
   { id: 'liars-lagoon', icon: '🎲', name: 'Liar’s Lagoon', tag: 'BLUFFING DUEL', desc: 'Raise the shell-dice claim—or call your rival a liar.', color: 'gold' },
 ];
-const metricVersion = { 'abyss-sweep': 2, 'shell-shuffle': 2, 'abyss-expedition': 1, 'kraken-current': 1, 'tide-tell': 1, 'echo-wake': 1, 'pearl-ricochet': 1, 'shell-shift': 2, 'clawcade-panic': 1, 'panic-directors-cut': 1 };
+const metricVersion = { 'riptide-run': 2, 'abyss-sweep': 2, 'shell-shuffle': 2, 'abyss-expedition': 1, 'kraken-current': 1, 'tide-tell': 1, 'echo-wake': 1, 'pearl-ricochet': 1, 'shell-shift': 2, 'clawcade-panic': 1, 'panic-directors-cut': 1 };
 const key = (id) => `clawcade:best:${id}${metricVersion[id] ? `:v${metricVersion[id]}` : ''}`;
 const best = (id) => Number(localStorage.getItem(key(id)) || 0);
 function formatScore(id, value) {
@@ -167,7 +168,16 @@ function open(id, { write = 'replace' } = {}) {
     cleanup = () => { dispose?.(); slot.remove(); };
     import('./games/riptide-run.js').then(({ mountRun }) => {
       if (slot.isConnected) dispose = mountRun({ mount: slot, record, track });
-    }).catch(() => { if (slot.isConnected) slot.textContent = '3D failed to load. Use Back and retry.'; });
+    }).catch(() => { if (slot.isConnected) slot.textContent = 'Reef Golf failed to load. Use Back and retry.'; });
+  }
+  if (id === 'cut-the-catch') {
+    const slot = mount.appendChild(document.createElement('div'));
+    slot.textContent = 'Opening the market…';
+    let dispose;
+    cleanup = () => { dispose?.(); slot.remove(); };
+    import('./games/cut-the-catch.js').then(({ mountCatch }) => {
+      if (slot.isConnected) dispose = mountCatch({ mount: slot });
+    }).catch(() => { if (slot.isConnected) slot.textContent = 'Market unavailable. Reopen to retry.'; });
   }
   if (id === 'keel-over') {
     const slot = mount.appendChild(document.createElement('div'));
@@ -180,7 +190,7 @@ function open(id, { write = 'replace' } = {}) {
   }
   if (id?.startsWith('daily-tide')) {
     const slot = mount.appendChild(document.createElement('div'));
-    slot.textContent = 'Opening the salvage rig…';
+    slot.textContent = 'Opening the rescue chart…';
     let dispose;
     cleanup = () => { dispose?.(); slot.remove(); };
     import('./games/daily-tide.js').then(({ mountDaily }) => {
