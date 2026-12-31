@@ -155,7 +155,7 @@ export function mountKeel({mount,vibrate,beep}){
       play.textContent='Rematch · '+name((lead+1)%seats)+' first';play.disabled=false;menu.hidden=false;return;
     }
     if(!choice){
-      info.textContent='Round '+(1+Math.floor(turn/seats))+'/5 · '+name(p)+(phase==='bot'?' is thinking…':lastSpill?' · '+lastSpill:' — tap an empty square to preview.');
+      info.textContent='Round '+(1+Math.floor(turn/seats))+'/5 · '+name(p)+(phase==='bot'?' is thinking…':lastSpill?' · '+lastSpill+' — tap an empty square.':' — tap an empty square to preview.');
       play.textContent='Choose a square';play.disabled=true;return;
     }
     const {x,z,dx,dz,lost}=preview;
