@@ -91,14 +91,14 @@ function render(ctx,board,project,selected,preview,owner,progress=0) {
     const doomed=preview && !inside({x:item.x+preview.dx,z:item.z+preview.dz});
     ctx.globalAlpha=item.ghost ? .78 : doomed ? 1-progress : 1;
     box(x,z,.383,.56,0,colors[item.player],['#a83941','#147293','#aa6330','#664e95'][item.player],doomed?'#fc2355':'#fff9df');
-    label(item.ghost?'?':item.player+1,project(x,z,.56),'#112137',17);
+    label(item.ghost?'+'+(item.player+1):item.player+1,project(x,z,.56),'#112137',17);
     if(doomed) label('×',project(x+.29,z-.22,.68),'#ab003b',20);
     ctx.globalAlpha=1;
   }
   if(selected && !progress){
     const {dx,dz,x,z}=preview;
     ctx.fillStyle='#102535';ctx.fillRect(60,3,240,23);
-    label('Pull '+Math.abs(x)+' / '+Math.abs(z)+'   ·   slide at 3',[180,15],'#ffdf97',14);
+    label('Pull '+(x<0?'←':'→')+Math.abs(x)+'  '+(z<0?'↑':'↓')+Math.abs(z)+'   ·   slide at 3',[180,15],'#ffdf97',14);
     if(dx||dz) for(const item of list){
       const dest={x:item.x+dx,z:item.z+dz};
       const [a,b]=project(item.x,item.z,.56),[u,v]=project(dest.x,dest.z,.56);
@@ -138,7 +138,7 @@ export function mountKeel({mount,vibrate,beep}){
   const canvas=$('canvas'),ctx=canvas.getContext('2d'),play=$('#koPlay'),menu=$('#koMenu'),info=$('output');
   ctx.scale(2,2);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let cargo=[],seats=2,solo=false,lead=0,turn=0,spills=0,phase='lobby',choice,preview,animation,timer;
+  let lastSpill='',cargo=[],seats=2,solo=false,lead=0,turn=0,spills=0,phase='lobby',choice,preview,animation,timer;
   const player=()=> (lead+turn)%seats;
   const name=p=>solo?(p?'Skipper':'You'):'P'+(p+1);
   const counts=()=>Array.from({length:seats},(_,i)=>cargo.filter(c=>c.player===i).length);
@@ -155,7 +155,7 @@ export function mountKeel({mount,vibrate,beep}){
       play.textContent='Rematch · '+name((lead+1)%seats)+' first';play.disabled=false;menu.hidden=false;return;
     }
     if(!choice){
-      info.textContent='Round '+(1+Math.floor(turn/seats))+'/5 · '+name(p)+(phase==='bot'?' is thinking…':' — tap an empty square to preview.');
+      info.textContent='Round '+(1+Math.floor(turn/seats))+'/5 · '+name(p)+(phase==='bot'?' is thinking…':lastSpill?' · '+lastSpill:' — tap an empty square to preview.');
       play.textContent='Choose a square';play.disabled=true;return;
     }
     const {x,z,dx,dz,lost}=preview;
@@ -187,6 +187,7 @@ export function mountKeel({mount,vibrate,beep}){
       const lean=Math.sin(t*Math.PI)*.18;
       render(ctx,move.before,camera(move.dx*lean,move.dz*lean),null,move,player(),Math.max(0,Math.min(1,(t-.22)*1.8)));
       if(t<1){animation=requestAnimationFrame(frame);return;}
+      lastSpill=move.lost.length?'Overboard: '+move.lost.map(c=>name(c.player)).join(', '):'';
       spills+=move.lost.length;cargo=move.after;turn++;
       if(move.lost.length){beep(130,.2);vibrate('heavy');}
       begin();
@@ -194,7 +195,7 @@ export function mountKeel({mount,vibrate,beep}){
     animation=requestAnimationFrame(frame);
   }
   function start(n,first){
-    solo=n===1;seats=Math.max(2,n);lead=first;turn=spills=0;cargo=[];
+    solo=n===1;seats=Math.max(2,n);lead=first;turn=spills=0;cargo=[];lastSpill='';
     $('nav').hidden=menu.hidden=true;play.hidden=false;begin();
   }
   function lobby(){

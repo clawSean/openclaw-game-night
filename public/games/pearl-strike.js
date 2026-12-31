@@ -18,13 +18,20 @@ export function mountStrike(slot, note, id) {
     choice,
     lit = false;
   slot.innerHTML = `<section class="strike">
- <small>🪸 PEARL STRIKE　/　2–6 ONLINE</small>
+ <style>
+@media(max-width:480px){
+.strike .psRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px;padding:8px 0}
+.strike .psRow span:nth-child(2){grid-row:2;font-size:14px;color:#c8e6ef}
+.strike .psRow span:empty{display:none}
+.strike .psRow b{grid-row:1/3;grid-column:2}
+}
+</style><small>🪸 PEARL STRIKE　/　2–6 ONLINE</small>
  <h2 id="psTitle">Beat the crowd</h2>
  <p id="psMsg" role="status"></p>
  <div id="psBoard"></div>
  <details><summary>How to steal a reef</summary>
  Most pearls after five dives wins. Ties share victory. Dive alone to collect the pot. A crowd scores zero and grows the pot by 2 (up to +6). The only flare in a crowd steals it all. Two or more cancel. Your one flare burns even solo. Claimed pots reset. Miss 45 seconds and skip that dive. Reveals last 12 seconds or until all ready.</details>
- <a href="?game=pearl-strike">Open a fresh table ↗</a></section>`;
+ <a id="freshStrike" href="?game=pearl-strike">Open a fresh table ↗</a></section>`;
   const $ = (s) => slot.querySelector(s),
     board = $("#psBoard"),
     msg = $("#psMsg");
@@ -43,6 +50,14 @@ export function mountStrike(slot, note, id) {
     const lobby = phase === "lobby",
       dive = phase === "dive",
       done = phase === "finished";
+    const fresh=$("#freshStrike");
+    if(done) {
+      fresh.textContent="Crew left? Open a fresh table ↗";
+      board.after(fresh);
+    } else if(fresh.previousElementSibling===board){
+      fresh.textContent="Open a fresh table ↗";
+      $("details").after(fresh);
+    }
     const top = Math.max(...players.map((p) => p.score));
     $("#psTitle").textContent = lobby
       ? "Invite your crew"
@@ -70,7 +85,7 @@ export function mountStrike(slot, note, id) {
         : dive
           ? me.pick
             ? `<h3>Locked · ${reefs[me.pick.reef]} ${me.pick.flare ? "🔥" : ""}</h3>Waiting for the crew…`
-            : `<p>Pick secretly. Dive alone to score; crowds split nothing.</p><div class="psGrid">${pots.map((v, i) => `<button data-reef="${i}" aria-pressed="${choice === i}">${reefs[i]}<strong>${v} ◉</strong></button>`).join("")}</div>
+            : `<p>Pick secretly. Dive alone to score; crowds need one flare.</p><div class="psGrid">${pots.map((v, i) => `<button data-reef="${i}" aria-pressed="${choice === i}">${reefs[i]}<strong>${v} ◉</strong></button>`).join("")}</div>
     ${me.flare ? `<button id="flare" aria-pressed="${lit}">🔥 ${lit ? "Armed · tap to disarm" : "Use flare · steal a crowd"}</button>` : "Flare spent"}
     <button data-act="lock" ${choice == null ? "disabled" : ""}>Lock ${choice == null ? "dive" : reefs[choice] + (lit ? " + flare" : "")}</button>`
           : `<p>${done ? "Final pearls · all must agree to replay" : "Dive revealed · equal flares cancel"}</p>${me.ready ? "Ready ✓" : `<button data-act="ready">${done ? "Rematch" : "Next dive"}</button>`}`) +
