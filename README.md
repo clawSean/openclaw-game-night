@@ -3,13 +3,30 @@
 ![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?logo=javascript&logoColor=000)
 ![Telegram](https://img.shields.io/badge/Telegram-Mini%20App-26A5E4?logo=telegram&logoColor=fff)
 
-A touch-first, sea-themed arcade built for Telegram. The current sixteen-cabinet
-alpha preserves every original Telegram game and adds distinct upgraded or new
-loops alongside them. See [`DESIGN.md`](DESIGN.md) for the hypotheses, reversal
+A touch-first arcade built for Telegram. Every original cabinet remains available alongside new experiments and multiplayer games. See [`DESIGN.md`](DESIGN.md) for the hypotheses, reversal
 conditions, and human evidence plan.
+
+## Moonwake — The Last Glasshouse
+
+[Play Moonwake](https://games.jpop.cloud/moonwake.html) · [Open in Telegram](https://t.me/crustaSean_bot/clawfour?startapp=moonwake)
+
+An original illustrated night-flight game: carry moonseeds through a haunted glasshouse,
+bank full satchels for larger rewards, and dash through rose-bramble creatures.
+Two blooms, 24 seeds, three wings, a 40-second dawn clock, and a faster second act.
+Banking restores one second per seed, up to the starting clock; the second bloom
+repairs one wing. Hits spill carried seeds. Each retry changes the seed layout.
+
+- **Keyboard:** arrows/WASD, Space to dash, Escape to pause.
+- **Touch:** hold and drag a relative thumb stick; press DASH with the other thumb.
+- **Replay:** same-page retry and local best score; no accounts or uploaded scores.
+- Original generated illustration assets with bespoke animation, lighting and interface.
+  Optional short synthesized sound effects; no music. Reduced-motion control included.
+- Chromium viewport and input proofs are not physical-device validation or evidence of
+  long-term fun. Human mobile playtesting remains important.
 
 | Game | Loop |
 | --- | --- |
+| 🦋 Moonwake | Two-act illustrated courier flight, risky cargo and dash-through thorns |
 | 🦞 Claw Four | Consent-based best-of-three duel in a shared room |
 | 🐙 Kraken Sequence | Classic escalating Simon-style memory dive |
 | 💣 Abyss Sweep | Compact fair Minesweeper-style reef clear |

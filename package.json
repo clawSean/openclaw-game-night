@@ -11,7 +11,8 @@
     "test:flagship": "node test/flagship-browser-lab.mjs",
     "test:widget-demo": "node test/widget-demo-browser.mjs",
     "build:riptide": "esbuild src/riptide-run.js --bundle --format=esm --minify --outfile=public/games/riptide-run.js",
-    "build:salvage": "esbuild src/salvage-reactor.js --bundle --format=esm --minify --outfile=public/games/salvage-reactor.js"
+    "build:salvage": "esbuild src/salvage-reactor.js --bundle --format=esm --minify --outfile=public/games/salvage-reactor.js",
+    "test:moonwake": "node test/moonwake-browser.mjs --win --touch --loss --landscape"
   },
   "dependencies": {
     "@babylonjs/core": "9.40.0",

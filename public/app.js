@@ -21,7 +21,7 @@ tg?.ready?.();
 tg?.expand?.();
 const params = new URLSearchParams(location.search);
 const startParam = tg?.initDataUnsafe?.start_param || params.get('tgWebAppStartParam') || '';
-const directExperiences = new Set(['pearl-strike', 'riptide-run', 'widget-demo', 'tidal-salvage', 'daily-tide', 'keel-over']);
+const directExperiences = new Set(['moonwake', 'pearl-strike', 'riptide-run', 'widget-demo', 'tidal-salvage', 'daily-tide', 'keel-over']);
 for (const candidate of [startParam, params.get('game')]) {
   if (/^daily-tide-20\d{6}$/.test(candidate)) directExperiences.add(candidate);
 }
@@ -49,6 +49,7 @@ function track(event, data = {}) {
   localStorage.setItem(labKey, JSON.stringify(events.slice(-250)));
 }
 const games = [
+  { id: 'moonwake', icon: '🦋', name: 'Moonwake', tag: 'ILLUSTRATED NIGHT FLIGHT', desc: 'Carry the last light through a haunted glasshouse. Dash through thorns. Bring it home.', color: 'coral' },
   { id: 'pearl-strike', icon: '🪸', name: 'Pearl Strike', tag: 'ONLINE · 2–6', desc: 'Dive alone or steal a crowded reef with your only flare.', color: 'coral' },
   { id: 'riptide-run', icon: '🌊', name: 'Riptide Run', tag: '3D CURRENT SURFER', desc: 'Three lanes. Gold pearls. One more ride through the coral.', color: 'sea' },
   { id: 'claw-four', icon: '🦞', name: 'Claw Four', tag: 'PLAY TOGETHER', desc: 'Drop, block, and steal the win. Two claws enter.', color: 'coral' },
@@ -120,6 +121,7 @@ function renderMenu() {
   $('#gameGrid').querySelectorAll('[data-game]').forEach((button) => button.onclick = () => open(button.dataset.game, { write: 'push' }));
 }
 function open(id, { write = 'replace' } = {}) {
+  if (id === 'moonwake') { location.assign('/moonwake.html'); return; }
   cleanup(); cleanup = () => {};
   current = id;
   track(id ? 'game_open' : 'menu_open', id ? { game: id } : {});
